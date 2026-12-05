@@ -21,9 +21,9 @@
 
 | 강의자료 | 핵심 내용 | 형식 |
 |---|---|---|
-| [VDPU: AI 반도체의 다음 전장 — 시장·원리·구조·미래 전망](https://philipdekim-ond01.github.io/obsidian-blog/vdpu-ai-storage-market-architecture-editable-16x9.html) | AI 검색과 독립 가속기 시장의 차이, RAG·Embedding·ANN·KV Cache·Memory Wall, V110 12nm·256GB LPDDR5X 공개 사양, PPA·Firmware/OS·TCO·Design Win, Google ScaNN·AWS OpenSearch·NVIDIA CMX 경쟁 전략, 학생 질문 16개 익명 해설 | 50장 · 90–120분 · 16:9 편집형 HTML |
+| [VDPU: AI 반도체의 다음 전장 — 시장·원리·구조·미래 전망](https://philipdekim-ond01.github.io/obsidian-blog/vdpu-ai-storage-market-architecture-editable-16x9.html) | AI 검색과 독립 가속기 시장의 차이, RAG·Embedding·ANN·KV Cache·Memory Wall, V110 12nm·256GB LPDDR5X 공개 사양, PPA·Firmware/OS·TCO·Design Win, Google ScaNN·AWS OpenSearch·NVIDIA CMX 경쟁 전략, 학생 질문 16개 익명 해설 | 50장 · 90–120분 · 16:9 그림 중심 개정판 (SVG 47개) |
 
-특강 현장 사진을 축소 인용하고 기능별 구조도를 재구성했습니다. Amdahl 성능 계산기, 가상 시장·원가·TCO 사례, 페이지 편집·복제·삭제·HTML 저장·PDF 인쇄를 제공합니다. 기업 발표와 강의용 추정·시나리오를 구분하며, 독립 VDPU 시장 성장 여부는 실제 고객 채택과 동일 Recall·P99 조건의 시스템 경제성으로 판단합니다. 학생 실명과 채팅 원본은 공개하지 않습니다.
+특강 현장 사진과 47개의 자체 제작 SVG 기술 도식을 함께 수록한 그림 중심 개정판입니다. 벡터 공간·HNSW 그래프·메모리 병목·ASIC 블록도·PCIe 전송·웨이퍼 수율·검색 성능·클라우드 경쟁·시장 시나리오를 본문 옆에 배치했습니다. 그림은 설명용 개념도이며 실제 제품의 내부 회로·PCB 배치와 구별합니다. Amdahl 성능 계산기, 가상 시장·원가·TCO 사례, 페이지 편집·복제·삭제·HTML 저장·PDF 인쇄를 제공합니다. 기업 발표와 강의용 추정·시나리오를 구분하며, 독립 VDPU 시장 성장 여부는 실제 고객 채택과 동일 Recall·P99 조건의 시스템 경제성으로 판단합니다. 학생 실명과 채팅 원본은 공개하지 않습니다.
 
 ## 기업 분석 · 실적과 주가, 기대와 투자심리
 
@@ -100,7 +100,7 @@ AI 수학이나 TabPFN의 다음 단계가 아닙니다. CPU 실행·레지스�
 
 1. **AI 반도체 제품 경쟁력과 설계 최적화**: 시장 → 상품기획 → 개발·수율 → Accuracy·Throughput·PPAC → DTCO·STCO·패키징. [21장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/ai-semiconductor-competitive-product-21slides.html)
 2. **제조 Digital Twin과 강화학습**: 제조 시뮬레이터 → 디지털트윈 → Hybrid RL → FAB 응용. [15장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/hybrid-rl-manufacturing-resilience-digital-twin-2026.html)
-3. **VDPU · AI Storage 시스템 설계와 시장**: 벡터 검색·메모리 계층·PPA·TCO에서 대형 클라우드의 자체 최적화와 고객 채택까지 분석합니다. [50장 편집형 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/vdpu-ai-storage-market-architecture-editable-16x9.html)
+3. **VDPU · AI Storage 시스템 설계와 시장**: 벡터 검색·메모리 계층·PPA·TCO에서 대형 클라우드의 자체 최적화와 고객 채택까지 분석합니다. [50장 그림 중심 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/vdpu-ai-storage-market-architecture-editable-16x9.html)
 
 ## 도입 강의 · AI 시대 공학자의 경험과 목적
 
