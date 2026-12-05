@@ -9,6 +9,14 @@
 - [전체 웹사이트 첫 화면](https://philipdekim-ond01.github.io/obsidian-blog/)
 - [사이트 시작 페이지 (index.html)](https://philipdekim-ond01.github.io/obsidian-blog/index.html)
 
+## 도입 특강 · 인류는 이미 On-Device AI처럼 살아왔다
+
+| 강의자료 | 핵심 내용 | 형식 |
+|---|---|---|
+| [인류는 이미 On-Device AI처럼 살아왔다](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-human-autonomy-editable-16x9.html) | 영화와 음악 → 인류의 도구·문자·산업·인터넷 역사 → 인간의 감각·학습·판단·행동 → Cloud/Edge/On-Device AI → 실시간성·자율성·반도체·경량화 → DVS·Raspberry Pi 실습 → 시장 전망과 진로 | 35장 · 90분 · 16:9 편집형 HTML |
+
+이공계 대학생 공통 입문 특강입니다. 자체 도식, 메모리 계산기, 지연시간 예시, 페이지별 쉬운 용어 풀이, 본문 편집·복제·삭제·HTML 저장·PDF 인쇄를 지원합니다. 인간과 AI의 비교는 설계 영감이며 생물학적 동일성을 주장하지 않습니다.
+
 ## 기업 분석 · 실적과 주가, 기대와 투자심리
 
 | 강의자료 | 핵심 내용 | 형식 |
@@ -40,6 +48,8 @@ Baker·Wurgler, Tetlock, Edmans·García·Norli의 투자심리 연구를 Shille
 하나의 긴 필수 수강 순서가 아니라, 학습 목표에 따라 선택하는 네 가지 트랙입니다. 공통 도입을 마친 뒤 AI 알고리즘, ARM 시스템, 온디바이스 실습, 반도체 응용 중 필요한 분야를 선택하세요.
 
 0. [AI 시대, 공학자는 무엇을 위해 배우고 일하는가](https://philipdekim-ond01.github.io/obsidian-blog/ai-engineering-experience-purpose-editable-16x9.html): 지식 → 경험 → 데이터 → AI 활용 → 인간의 책임과 목적을 연결하는 60분 도입 강의입니다. 기술 학습을 시작하기 전 학습 동기를 정리하고, 현장 실습을 마친 뒤 자신의 경험과 데이터를 돌아볼 때 다시 활용합니다.
+
+공통 입문 특강: [인류는 이미 On-Device AI처럼 살아왔다](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-human-autonomy-editable-16x9.html) — 인간의 삶에서 현장 지능과 반도체 설계로 연결합니다.
 
 ### 트랙 A · AI 알고리즘과 딥러닝
 
