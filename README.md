@@ -40,7 +40,8 @@ AI 수학이나 TabPFN의 다음 단계가 아닙니다. CPU 실행·레지스�
 6. **DVS 두 대의 양안 보상 영상 합성**: 품질이 나쁜 이벤트 카메라 두 대로 좋은 영상 하나를 만드는 U-Net 학습 합성. [36장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-dvs-binocular-lecture-20261116.html)
 7. **U-Net, 한 층씩 쉽게 배우기**: 두 DVS 보드의 영상을 하나로 합친 U-Net을 Conv 15개 층과 그 사이 연산까지 하나씩 풀어 쓴 강의. [58장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-dvs-unet-lecture-20261118.html)
 8. **같은 일, 다른 Arm 코어: Cortex-A55 vs A78AE**: 선풍기 앞 DVS·카메라 양안을 E850(Cortex-A55 8개)과 Jetson Orin Nano(Cortex-A78AE 6개)에서 같은 시각에 돌려 잽니다. 같은 녹화를 같은 바이너리로 다시 돌려 코어만 비교하면, 이벤트 해독에 드는 사이클이 2.2~2.7배, 시간이 2.0배 다릅니다. 이 차이를 in-order 대 out-of-order 실행, 메모리 읽기 겹침(MLP), 캐시, 대역폭, 클럭과 열, Arm 버전(ISA)으로 설명합니다. 제1강에서 배운 파이프라인과 캐시를 실제 측정값으로 다시 확인하는 강의입니다. [23장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-arm-core-a55-a78ae-lecture-20261130.html)
-9. **연구 설계 · NCNN CPU + GPU 분산 추론**: 제8강의 측정을 이어, NPU 없는 Exynos850에서 CPU 코어와 Mali-G52를 함께 쓰는 논문 설계. 이득 식 g = r(1 − d_g) − d_c, 선행연구, NCNN 개선 넷, 실험 E0~E7. [설계 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-ncnn-cpu-gpu-paper-design-20261130.html)
+9. **Mali-G52 GPU를 리눅스에서 살리기**: Android용 커널 드라이버(kbase)만 남은 Exynos850의 GPU에 오픈소스 Mesa(panfrost)를 LD_PRELOAD shim으로 이어 붙입니다. 첫 그림까지의 여섯 가지 고침, KMS 모듈과 GPU X, Firefox·Chrome 가속, 캐시 clean 줄이기와 비동기 제출(YouTube 720p60 약 60 fps), 빠지는 글자의 원인(셰이더 코어 LS 캐시), DVS GPU 뷰어, TFLite GL·NCNN Vulkan 추론과 CPU+GPU 동시 실행까지 다룹니다. [26장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-mali-g52-gpu-driver-lecture-20261206.html)
+10. **연구 설계 · NCNN CPU + GPU 분산 추론**: 제8강·제9강의 측정을 이어, NPU 없는 Exynos850에서 CPU 코어와 Mali-G52를 함께 쓰는 논문 설계. 이득 식 g = r(1 − d_g) − d_c, 선행연구, NCNN 개선 넷, 실험 E0~E7. [설계 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-ncnn-cpu-gpu-paper-design-20261130.html)
 
 ### 트랙 C · 온디바이스 AI 및 엣지 실습
 
@@ -185,7 +186,8 @@ AlexNet부터 DenseNet·MobileNet의 이미지 분류 구조, YOLO의 실시간 
 | 06 · DVS 두 대의 양안 보상 영상 합성 | [DVS 두 대의 양안 보상 영상 합성 · 36장](https://philipdekim-ond01.github.io/obsidian-blog/e850-dvs-binocular-lecture-20261116.html) | 품질이 나쁜 이벤트 카메라 두 대로 좋은 영상 하나를 만드는 U-Net 학습 합성 | 16:9 HTML · 36장 · 2026-11-16 |
 | 07 · U-Net, 한 층씩 쉽게 배우기 | [U-Net, 한 층씩 쉽게 배우기 · 58장](https://philipdekim-ond01.github.io/obsidian-blog/e850-dvs-unet-lecture-20261118.html) | 두 DVS 보드의 영상을 하나로 합친 U-Net을 Conv 15개 층과 그 사이 연산까지 하나씩 풀어 쓴 강의 | 16:9 HTML · 58장 · 2026-11-18 |
 | 08 · 같은 일, 다른 Arm 코어: Cortex-A55 vs A78AE | [같은 일, 다른 Arm 코어: Cortex-A55 vs A78AE · 23장](https://philipdekim-ond01.github.io/obsidian-blog/e850-arm-core-a55-a78ae-lecture-20261130.html) | 실험 장치(양안 두 벌, 선풍기) → 두 코어 구조(in-order 대 out-of-order, MLP, 캐시, 대역폭) → 실시간 동시 측정(스레드별 CPU, 손실, 지연) → 같은 녹화·같은 바이너리로 이벤트당 사이클 → 시간 = 명령 수 × CPI ÷ 클럭 → 해독 루프·픽셀 일·재생 지연 해석 → 클럭·열·8코어·Arm 버전 → 측정 함정과 재발 방지 → 과제 6개 | 16:9 편집형 HTML · 23장 · 2026-11-30 |
-| 09 · 연구 설계 | [NCNN CPU + GPU 분산 추론 논문 설계](https://philipdekim-ond01.github.io/obsidian-blog/e850-ncnn-cpu-gpu-paper-design-20261130.html) | 제8강의 측정을 이어, NPU 없는 Exynos850에서 CPU 코어와 Mali-G52를 함께 쓰는 논문 설계. 이득 식 g = r(1 − d_g) − d_c, 선행연구, NCNN 개선 넷, 실험 E0~E7 | 문서 HTML · 2026-11-30 |
+| 09 · Mali-G52 GPU 드라이버 개발과 최적화 | [Mali-G52 GPU를 리눅스에서 살리기 · 26장](https://philipdekim-ond01.github.io/obsidian-blog/e850-mali-g52-gpu-driver-lecture-20261206.html) | kbase 위 Mesa panfrost shim → 첫 그림까지 여섯 가지 고침 → fb0·KMS 모듈·GPU X → Firefox·Chrome → 캐시 clean 줄이기·비동기 제출 → LS 캐시 flush job → DVS GPU 뷰어·현미경 WebGL2 → TFLite GL·NCNN Vulkan·CPU+GPU 동시 실행 | 16:9 HTML · 26장 · 2026-12-06 |
+| 10 · 연구 설계 | [NCNN CPU + GPU 분산 추론 논문 설계](https://philipdekim-ond01.github.io/obsidian-blog/e850-ncnn-cpu-gpu-paper-design-20261130.html) | 제8강·제9강의 측정을 이어, NPU 없는 Exynos850에서 CPU 코어와 Mali-G52를 함께 쓰는 논문 설계. 이득 식 g = r(1 − d_g) − d_c, 선행연구, NCNN 개선 넷, 실험 E0~E7 | 문서 HTML · 2026-11-30 |
 
 강의 중 특히 `MRC p15, 0, r0, c12, c0, 0`은 CP15의 VBAR 값을 r0로 읽는 명령이라는 점을 레지스터 맵으로 설명합니다. `r15(PC)`와 `p15(CP15)`는 서로 다른 번호 체계이며, `c12`는 메모리 주소가 아닌 시스템 레지스터 선택 필드입니다. CPU 내부 레지스터 변조 공격과 TrustZone의 보호 범위 및 한계도 구분합니다.
 
@@ -193,12 +195,12 @@ AlexNet부터 DenseNet·MobileNet의 이미지 분류 구조, YOLO의 실시간 
 
 ### E850-96 DVS 실습의 권장 순서
 
-ARM 아키텍처(01) → E850-96의 Device Tree와 드라이버(02) → 리눅스 bring-up(03) → 기능 골라 넣기(04) → 현미경 실험실(05) → DVS 양안 합성(06) → U-Net 층별 풀이(07) → 같은 일을 두 Arm 코어에서 재기(08) → NCNN CPU + GPU 연구 설계(09) 순서입니다.
+ARM 아키텍처(01) → E850-96의 Device Tree와 드라이버(02) → 리눅스 bring-up(03) → 기능 골라 넣기(04) → 현미경 실험실(05) → DVS 양안 합성(06) → U-Net 층별 풀이(07) → 같은 일을 두 Arm 코어에서 재기(08) → Mali GPU 드라이버 개발과 최적화(09) → NCNN CPU + GPU 연구 설계(10) 순서입니다.
 
 - **01~02 센서 살리기:** CPU·레지스터·캐시의 기초를 배우고, 그 지식으로 DVS 센서와 MIPI 수신을 살립니다.
 - **03~05 쓸 수 있는 보드 만들기:** 리눅스, 골라 넣는 기능, 현미경 실험실로 보드를 실제로 쓰는 시스템으로 만듭니다.
 - **06~07 영상 AI:** 그 위에서 DVS 두 대의 영상을 U-Net으로 합칩니다.
-- **08~09 성능 분석과 연구:** 같은 일을 다른 Arm 코어에서 재어 구조로 설명하고, 그 측정을 연구 설계로 잇습니다. 제8강은 제1강의 파이프라인·캐시 개념을 측정값으로 확인하므로, 01을 들었다면 02~07 없이 바로 들어도 됩니다.
+- **08~10 성능 분석과 연구:** 같은 일을 다른 Arm 코어에서 재어 구조로 설명하고, GPU를 살려 최적화한 뒤, 그 측정을 연구 설계로 잇습니다. 제8강은 제1강의 파이프라인·캐시 개념을 측정값으로 확인하므로, 01을 들었다면 02~07 없이 바로 들어도 됩니다.
 
 센서 이후의 응용은 [DVS OnDevice AI 웹 실습](https://philipdekim-ond01.github.io/obsidian-blog/dvs-ondevice-ai/)으로 이어집니다. E850 자료는 2026년 11월 6~7일의 실제 Bring-up 사례를 바탕으로, I²C가 되더라도 영상이 오지 않을 수 있다는 점과 MIPI IRQ·CRC 오류를 증거로 분리해 해결하는 과정을 다룹니다. 코드는 설명용 발췌이므로 실제 구현은 강의 마지막 장에 연결된 원본 저장소를 확인하세요.
 
