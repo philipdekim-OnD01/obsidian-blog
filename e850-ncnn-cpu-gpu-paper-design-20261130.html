@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>NCNN CPU+GPU 분산 추론 논문 설계</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">:root{--ink:#1d2433;--mute:#5b6476;--line:#d9dee7;--head:#f3f5f9;--acc:#2f5fb3}
+body{font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);background:#fff;max-width:960px;margin:0 auto;padding:24px 16px;line-height:1.6;font-size:15px}
+h1{font-size:24px;border-bottom:2px solid var(--acc);padding-bottom:6px}
+h2{font-size:19px;margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+th,td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;text-align:left}
+th{background:var(--head)}
+blockquote{margin:12px 0;padding:8px 14px;background:var(--head);border-left:4px solid var(--acc)}
+a{color:var(--acc)} code{font-size:12.5px;background:var(--head);padding:0 3px}
+@media print{body{max-width:none;padding:0;font-size:11.5px}table{font-size:10px}h2{break-after:avoid}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1 id="ncnn-cpu-gpu-분산-추론-논문-설계-느린-gpu도-이득이-되게">NCNN
+CPU + GPU 분산 추론 논문 설계: 느린 GPU도 이득이 되게</h1>
+<p>2026-11-30. 11.117~11.118(NCNN·GPU), 11.115·11.129(Arm 코어 비교),
+11.126~11.127(DVS 실험과 탑저널 계획)의 결과를 묶어 쓴 설계다. 표기는
+이렇다. 절 번호가 붙은 값은 우리가 잰 것이다. 링크가 붙은 문장은
+출처에서 확인한 것이다. ‘(가설)’은 아직 재지 않은 판단이고,’(미확인)’은
+확인하지 못한 것이다.</p>
+<h2 id="요약">요약</h2>
+<p><strong>주장(가설).</strong> NPU가 없는 보급형 휴대폰 SoC에서 GPU는
+CPU 묶음보다 몇 배 느리다. 게다가 열과 DRAM 대역을 CPU와 나눠 쓴다.
+그래서 기존 CPU·GPU 동시 실행 기법은 이 칩에서 이득이 작거나 오히려
+손해다. 기존 기법은 처리 속도 비로 일을 나누고, 처리량이 비슷한 플래그십
+칩을 전제한다. 동시 실행의 이득은 g = r(1 − d_g) − d_c 하나로 예측된다.
+r는 GPU÷CPU 처리량 비이고, d_c는 GPU가 돌 때 CPU가 잃는 몫(열 + DRAM +
+드라이버 일)이다. NCNN을 세 곳에서 고치면 r를 올리고 d_c를 줄여 이득을
+키울 수 있다: Bifrost용 셰이더, UMA 무복사 넘겨주기, 경합을 아는 계획기.
+센서 파이프라인이 CPU를 쓰고 있는 실제 시스템에서는 GPU의 값이 더
+커진다.</p>
+<p><strong>사용자 가설(“CPU + GPU를 함께 쓰면 성능이 좋아진다”)에 대한
+지금 답.</strong> 이 칩에서는 저절로 참이 아니다. 지금 우리 스택에서 잰
+이득은 −2~+19%다(11.118). 이 숫자도 위 식으로 설명된다. 그래서 논문은
+“언제, 얼마나 좋아지는가”를 식으로 내는 것으로 세운다. 그리고 NCNN을
+고쳐 그 경계를 옮긴 것을 실측으로 보인다. 판매 드라이버에서는 GPU가
+2.7~4.7배 빠르다는 공개 수치가 있다. 그러면 고치기 전에도 +23~34%가
+예측된다(아래 1절, 계산).</p>
+<p><strong>목표.</strong> 모바일 시스템 탑
+학회(MobiCom·MobiSys·SenSys)다. MobiSys 2027은 2026-12-04 마감이라
+늦었다. 1순위는 MobiCom 2027 겨울 주기다. 날짜는 아직 발표되지
+않았다(2026년 겨울 주기는 3월 13일). 그래서 2027년 3월 초 투고로 잡는다.
+관문은 넷이다: 12-07, 12-21, 2027-01-25, 02-15.</p>
+<p><strong>11.127 계획과의 관계.</strong> 이 논문은 11.127 보고서의 트랙
+C(보급형 SoC 온디바이스 지각)를 NCNN 중심으로 키운 것이다. 트랙 A(DVS
+시간 분해능–조도 법칙)와는 포토다이오드·전력계를 함께 쓴다. 보드6의
+DVS는 시간을 나눠 쓴다. 트랙 A의 판독률 규칙은 이 논문에서 해독 부하를
+줄이는 손잡이로 들어간다.</p>
+<h2 id="지금까지-잰-것">1. 지금까지 잰 것</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>항목</th>
+<th>값</th>
+<th>출처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU NCNN FP16 4스레드(CPU4~7) 대 GPU NCNN Vulkan FP32</td>
+<td>MobileNetV2 약 21 대 145~151 ms, ResNet18 약 50 대 655 ms,
+YOLO11n-320 약 47 대 약 400 ms. GPU가 7~13배 느리다</td>
+<td>11.118</td>
+</tr>
+<tr>
+<td>프레임 단위 동시 실행 순이득</td>
+<td>처리량 비 − 6~12%. MobileNetV2 GL은 비 32%에서 +19%, VK는 16%에서
++10%. 전체 −2~+19%</td>
+<td>11.118</td>
+</tr>
+<tr>
+<td>GPU가 CPU에서 빼앗는 것: 열</td>
+<td>GPU fma만 돌려도 CPU4 클럭 −17%(LITTLE1 90.7 °C). 동시 실행 때 CPU
+손실 8~10%가 클럭 하락 10~14%와 맞다</td>
+<td>11.118</td>
+</tr>
+<tr>
+<td>GPU가 CPU에서 빼앗는 것: DRAM</td>
+<td>DRAM 복사가 CPU 추론을 25~35% 늦춘다. memcpy E850 3.0 대 젯슨 8.5
+GB/s</td>
+<td>DVSHS-PRIOR-WORK, 11.115</td>
+</tr>
+<tr>
+<td>GPU 호출의 CPU 쪽 비용</td>
+<td>extract 한 번 고정 0.99 ms. GPU가 일하는 동안 CPU가 놀아 클럭이
+546~855 MHz로 내려가고, 제출 준비도 그 클럭으로 돈다</td>
+<td>11.118</td>
+</tr>
+<tr>
+<td>GPU 셰이더 효율</td>
+<td>3×3 합성곱 약 6 GFLOPS = 최고치 38의 16%(GPU 1001 MHz 고정). 셰이더
+스필, 점유 절반, load/store가 연산보다 많다. panvk에 16비트 저장·연산과
+subgroup 연산이 없다</td>
+<td>11.118</td>
+</tr>
+<tr>
+<td>층 나누기</td>
+<td>동기화 0일 때의 이상 천장 ResNet18 1.12배, YOLO11n-320 1.27배. 실제
+넘겨주기 0.6~1.1 ms(Python)와 고정 비용 1 ms 때문에 늘 손해였다</td>
+<td>11.118</td>
+</tr>
+<tr>
+<td>A55 대 A78AE</td>
+<td>DVS 해독 이벤트당 32~33 대 10~12.5사이클. 그리기·mpv·GPU 창 CPU
+2~5배. A55는 in-order 2-issue다</td>
+<td>11.115, 11.129</td>
+</tr>
+<tr>
+<td>E850 열</td>
+<td>실시간 부하에서 LITTLE 80~86 °C, 1846 MHz로 묶임(최대 2002)</td>
+<td>11.129</td>
+</tr>
+<tr>
+<td>보드6 실시간 CPU</td>
+<td>AI(dvs-act 59.6 + dvs-bin 53.6 + dvs-face 48.0) = 161%, 전체
+311%(8코어 중)</td>
+<td>11.129</td>
+</tr>
+<tr>
+<td>DVS 이벤트율</td>
+<td>순간 최대 110 M ev/s. A55 코어 하나의 해독 용량 50~60 M ev/s를
+넘는다</td>
+<td>11.126, 11.129</td>
+</tr>
+<tr>
+<td>판매 드라이버의 같은 계열 GPU</td>
+<td>NCNN 공식 벤치의 RK3566(A55 1.8 GHz ×4 + Mali-G52, Android): Vulkan
+MobileNetV2 53.1 ms, ResNet18 138.2 ms. A55 1스레드(56.0, 135.4 ms)와
+비슷하고, 우리 panvk보다 2.7~4.7배 빠르다. 모델 파일과 GPU 구성이 달라
+대략 비교다</td>
+<td>NCNN <code>benchmark/README.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="이-결과가-말하는-것-보급형-soc의-gpu는-느린-동료다">2. 이 결과가
+말하는 것: 보급형 SoC의 GPU는 느린 동료다</h2>
+<p><strong>동시 실행 이득의 식.</strong> CPU만의 처리량을 C, GPU만의
+처리량을 G, r = G/C로 둔다. 둘을 함께 돌리면 CPU는 d_c, GPU는 d_g만큼
+잃는다.</p>
+<blockquote>
+<p>이득 g = r(1 − d_g) − d_c, 손익분기 r* = d_c / (1 − d_g)</p>
+<p>d_c = d_열 + d_DRAM + d_드라이버</p>
+</blockquote>
+<p>11.118의 측정은 이 식에 d_g ≈ 0, d_c ≈ 0.06~0.13을 넣은 것과
+맞다(계산). 이 식은 교과서 수준으로 단순하다. 새로운 것은 d_c의 세 항을
+따로 재고 미리 맞히는 방법, 그리고 그 크기가 이 칩 계열에서 r와 같은
+자릿수라는 사실이다.</p>
+<p><strong>왜 이 칩 계열에서 d_c가 큰가(11.129의 코어 분석과
+이어짐).</strong></p>
+<ul>
+<li><strong>열을 나눠 쓴다.</strong> E850은 실시간 부하만으로 1846 MHz에
+묶인다. GPU가 열을 더하면 CPU 클럭이 10~17% 더 내려간다.</li>
+<li><strong>DRAM이 좁다.</strong> memcpy 3.0 GB/s는 젯슨의 1/3이다.
+GPU의 읽기·쓰기가 CPU 추론을 바로 늦춘다.</li>
+<li><strong>in-order 코어가 드라이버 일에 약하다.</strong> NCNN·panvk의
+제출 준비는 분기와 포인터가 많은 짧은 의존 사슬이다. DVS 해독처럼 A55가
+클럭당 2.6~2.9배 불리한 종류의 일이다(가설: 해독과 같은 성질로 봄, 따로
+재지 않음). 게다가 GPU가 도는 동안 CPU 클럭이 내려가 그 일이 더
+느려진다.</li>
+</ul>
+<p><strong>r의 영역.</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>영역</th>
+<th>r</th>
+<th>예</th>
+<th>동시 실행</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>플래그십</td>
+<td>약 1 이상</td>
+<td>μLayer가 전제한 “같은 폰의 CPU와 GPU 처리량이 비슷하다”(<a href="https://pure.skku.edu/en/publications/%C2%B5layer-low-latency-on-device-inference-using-cooperative-single-l/">μLayer,
+EuroSys’19</a>)</td>
+<td>속도 비로 나누면 된다</td>
+</tr>
+<tr>
+<td>보급형, 판매 드라이버</td>
+<td>약 0.35~0.4(추정: RK3566 GPU 대 E850 CPU 4스레드)</td>
+<td>Exynos 850 폰, RK3566</td>
+<td>식으로는 +23~34%(계산). d_c를 줄이면 더</td>
+</tr>
+<tr>
+<td>보급형, 열린 드라이버(지금 우리)</td>
+<td>0.08~0.16</td>
+<td>E850 + panvk</td>
+<td>−2~+19%. 셰이더를 고쳐야 산다</td>
+</tr>
+</tbody>
+</table>
+<p><strong>실제 시스템에서는 GPU의 값이 오른다(가설).</strong> 보드6처럼
+센서 파이프라인(해독, 그리기, 카메라)이 CPU를 쓰고 있으면 DNN이 쓸 수
+있는 CPU 몫이 준다. 반면 GPU 몫은 그대로다. 그래서 실효 r_eff = G_남은 /
+C_남은이 커진다. 시스템이 바쁠수록 느린 GPU가 더 값지다. 이벤트율이
+폭주하면 C_남은이 순간마다 바뀐다(110 M ev/s는 해독에만 코어 2개가 든다,
+계산). 그래서 배치를 실행 중에 다시 정해야 한다.</p>
+<h2 id="논문-주장과-기여">3. 논문 주장과 기여</h2>
+<p><strong>가제.</strong></p>
+<ul>
+<li>“When the GPU Is the Weak Link: Contention-Aware CPU–GPU DNN
+Co-Execution on NPU-less Phone SoCs”</li>
+<li>(대안) “The Slow GPU Still Pays: Making NCNN Co-Execute on Budget
+Phone SoCs”</li>
+</ul>
+<p><strong>동기 문장(확인한 사실).</strong> 2021년 가장 많이 팔린
+휴대폰은 Galaxy A12였다(Omdia 기준 5,180만 대, Counterpoint 기준 Android
+1위). 그 2021년 판이 Exynos 850을 쓴다(<a href="https://www.androidcentral.com/phones/samsungs-galaxy-a12-was-the-best-selling-android-phone-of-2021">Android
+Central</a>, <a href="https://www.notebookcheck.net/Samsung-Galaxy-A12-Exynos-review-Does-the-new-SoC-make-it-a-better-smartphone.588443.0.html">Notebookcheck</a>).
+다만 A12는 Helio P35판과 섞여 있어 Exynos판의 몫은 모른다(미확인).</p>
+<p><strong>기여(목표, 아직 하지 않음).</strong></p>
+<ol type="1">
+<li><strong>측정.</strong> GPU가 CPU보다 느린 칩 4종에서 동시 실행
+비용을 d_열, d_DRAM, d_드라이버로 나눠 잰다. 칩은 E850 열린 스택, Exynos
+850 폰 또는 RK3566의 판매 드라이버, 대조용 젯슨(r ≫ 1)이다.</li>
+<li><strong>식과 2분 보정.</strong> 기기마다 발열 셰이더와 DRAM 스트림
+셰이더로 2분 동안 d 항을 재서 g를 미리 맞힌다. 30개 넘는 조합에서 예측과
+실측을 맞대어 검증한다.</li>
+<li><strong>개선한 NCNN(공개, 상류 PR 목표).</strong> 아래 N1~N4다.</li>
+<li><strong>실제 시스템.</strong> DVS + USB 카메라 상시 지각을 E850에서
+돌린다. 30~60분 열 정상 상태의 처리량, 지연, 실측 에너지를 보고하고,
+같은 보드 6대에서 재현한다.</li>
+</ol>
+<h2 id="선행연구와-빈자리">4. 선행연구와 빈자리</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>연구</th>
+<th>한 것</th>
+<th>전제·플랫폼</th>
+<th>우리와 다른 점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://pure.skku.edu/en/publications/%C2%B5layer-low-latency-on-device-inference-using-cooperative-single-l/">μLayer</a>
+(EuroSys’19)</td>
+<td>한 층을 CPU와 GPU가 중복 없이 나눠 계산, 처리기에 맞춘 양자화</td>
+<td>CPU와 GPU 처리량이 비슷하다</td>
+<td>우리는 GPU가 3~12배 느린 영역이다</td>
+</tr>
+<tr>
+<td><a href="https://www.microsoft.com/en-us/research/?p=959106">CoDL</a>
+(MobiSys’22)</td>
+<td>혼합 차원 분할, 연산자 묶기, 지연 예측기. 최대 4.93배</td>
+<td>Snapdragon 계열(<a href="https://github.com/csu-eis/CoDL">코드</a>)</td>
+<td>열·DRAM 결합을 비용에 넣는지는 원문을 확인하지 못했다(미확인)</td>
+</tr>
+<tr>
+<td><a href="https://www.microsoft.com/en-us/research/?p=941097">NN-Stretch</a>
+(MobiSys’23)</td>
+<td>모델을 여러 가지로 넓혀 CPU·GPU·DSP에서 병렬</td>
+<td>모델 구조를 바꾼다</td>
+<td>우리는 모델을 그대로 둔다</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/abs/2405.01851">Potentials and
+Pitfalls</a> (MobiSys’24)</td>
+<td>이종 병렬이 실제로는 덜 효과적이고 단일 처리기가 이길 때가 있음을
+보였다</td>
+<td>여러 폰</td>
+<td>그들은 관찰했다. 우리는 언제 지는지 맞히는 식과 고치는 법을
+낸다</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2308.05869">HaX-CoNN</a>
+(PPoPP’24)</td>
+<td>공유 메모리 경합을 아는 층 배치</td>
+<td>Xavier AGX(GPU + DLA)</td>
+<td>고급 임베디드다. 열 항이 없다</td>
+</tr>
+<tr>
+<td><a href="https://www.comp.nus.edu.sg/~tulika/OPTiC.pdf">OPTiC</a>
+(TCAD’18)</td>
+<td>CPU·GPU 동시 실행에서 주파수별 전력·성능, 열 제한, 메모리 경합을
+모델링. +13.68%</td>
+<td>상용 모바일 플랫폼</td>
+<td><strong>가장 가깝다.</strong> DNN·느린 GPU 영역·센서 파이프라인은
+없는 것으로 보인다(미확인, 원문 먼저 읽기)</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/abs/2503.21109">ADMS</a> (arXiv’25)</td>
+<td>다중 DNN 배치, 열 제한 도달을 2~3분에서 약 13.9분으로 늦춤</td>
+<td>폰</td>
+<td>다중 모델 스케줄링이다. 한 모델을 나누지 않는다</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/abs/2510.21081v1">Fine-grained
+co-execution</a> (EPEW’25)</td>
+<td>OpenCL SVM 가벼운 동기화, 실행 시간 예측. 선형층 1.89배, 합성곱
+1.75배</td>
+<td>모바일 4종</td>
+<td>층 하나의 속도 향상이다. 열과 시스템 부하가 없다</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2609.14213">Partition-aware
+scheduling</a> (arXiv’26)</td>
+<td>분할과 스케줄링을 함께 푼다</td>
+<td>이종 모바일</td>
+<td>비용 모델에 경합을 넣었는지는 미확인</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/abs/2501.14794v2">HeteroInfer</a>
+(SOSP’25)</td>
+<td>LLM, NPU가 주력, GPU는 보조</td>
+<td>Snapdragon 8 Gen 3</td>
+<td>NPU가 있는 칩이다</td>
+</tr>
+<tr>
+<td><a href="https://www.usenix.org/system/files/osdi26-xin.pdf">Sereno</a>
+(OSDI’26)</td>
+<td>모바일 UMA에서 백그라운드 LLM과 전경 앱의 메모리 간섭</td>
+<td>폰</td>
+<td>같은 DRAM 경합을 다른 목적으로 본다. 우리 d_DRAM의 근거로 인용</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2610.13125">libumsh</a>
+(arXiv’26)</td>
+<td>UMA에서 CPU·GPU 메모리 공유의 정확성과 성능</td>
+<td>4개 플랫폼</td>
+<td>N2(무복사)의 근거로 인용</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/abs/2403.15717">Ev-Edge</a>
+(arXiv’24)</td>
+<td>이벤트 카메라 일을 GPU·DLA·CPU에 배치</td>
+<td>Jetson Xavier</td>
+<td>NPU·DLA 없는 폰 SoC에서 한 이벤트 카메라 시스템은 찾지 못했다(11.127
+조사)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>빈자리(판단).</strong></p>
+<ol type="1">
+<li>GPU가 CPU보다 느린 영역(r &lt; 1)의 동시 실행 이득을 맞히는 식. 기존
+기법은 r ≈ 1 이상을 전제한다.</li>
+<li>NPU 없는 폰 SoC에서 열, DRAM, in-order 코어가 만드는 비용을 항목별로
+잰 자료.</li>
+<li>센서 파이프라인이 CPU를 쓰는 상황에서 남은 용량에 맞춰
+배치하기.</li>
+<li>폰 SoC 위의 이벤트 카메라 상시 지각(11.127 조사: 학회 논문에서 찾지
+못함).</li>
+</ol>
+<h2 id="ncnn을-어떻게-고치나">5. NCNN을 어떻게 고치나</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>이름</th>
+<th>고치는 것</th>
+<th>겨냥하는 항</th>
+<th>목표(가설)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N1 Bifrost용 합성곱 셰이더</td>
+<td>레지스터 예산에 맞춘 타일(스필 0, 점유 2스레드), load/store 묶기.
+판매 드라이버에서는 fp16·int8 dot 경로</td>
+<td>r ↑</td>
+<td>panvk 3×3 6 → 15 GFLOPS 이상(최고치의 40%). 모델 전체 GPU 시간 1/2
+이하</td>
+</tr>
+<tr>
+<td>N2 무복사 넘겨주기</td>
+<td>CPU Mat과 GPU 블롭이 같은 물리 메모리를 쓴다(캐시 유지는
+명시적으로). 명령 버퍼를 미리 기록해 다시 쓴다. C++ futex 넘겨주기. GPU
+제출 스레드는 클럭 바닥을 둔 코어에 둔다</td>
+<td>d_드라이버, d_DRAM ↓</td>
+<td>extract 고정 1 ms → 0.2 ms 이하. 넘겨주기 0.6~1.1 ms → 50 µs 이하.
+층 나누기로 이상 천장(1.12/1.27배)의 70% 이상</td>
+</tr>
+<tr>
+<td>N3 경합을 아는 계획기</td>
+<td>2분 보정으로 기기별 d 항을 잰다. 프레임 단위·층 단위 계획, CPU
+스레드 수, 클럭 상한, GPU 몫 가운데 열 정상 상태 처리량이 가장 큰 것을
+고른다</td>
+<td>d_열, d_DRAM</td>
+<td>예측 오차 5%p 이하. 최선의 CPU만 대비 정상 상태 처리량 +25%
+이상</td>
+</tr>
+<tr>
+<td>N4 파이프라인 단계 배치</td>
+<td>DVS 이벤트 프레임 묶기(dvs-bin, CPU 53.6%)를 GPU 셰이더로
+옮긴다(2비트 화소 16개가 uint 하나). 결과를 바로 NCNN GPU 입력으로
+넘긴다. 이벤트율이 코어 하나의 해독 용량(50 M ev/s)을 넘으면 다시
+계획한다</td>
+<td>r_eff ↑</td>
+<td>같은 정확도에서 CPU 코어 1개 이상 확보, 또는 판단당 에너지 −20%</td>
+</tr>
+</tbody>
+</table>
+<p>N1은 열린 드라이버 쪽에서 Mesa(panvk)를 함께 고쳐야 할 수 있다.
+심사에서 “덜 만든 드라이버를 고친 것뿐”이라는 비판을 받을 수 있다.
+그래서 N1의 효과는 판매 드라이버 기기에서도 따로 보고한다. 논문의 중심은
+N2~N4와 식이다.</p>
+<h2 id="실험-설계">6. 실험 설계</h2>
+<p>공통 조건: 반복 5회 이상, 조건 순서는 번갈아, 부트스트랩 95%
+신뢰구간. 정확도는 출력 최대 차와 top-1·mAP가 같은지로 확인한다.
+에너지는 보드 DC 입력에 단 INA226으로 재고 유휴를 뺀 동적 에너지를 따로
+적는다(보드는 <code>cpuidle.off=1</code>이라 유휴가 높다). 피크가 아니라
+30~60분 열 정상 상태를 보고한다.</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>실험</th>
+<th>질문</th>
+<th>방법</th>
+<th>기준선·대조</th>
+<th>성공으로 칠 숫자(제안)</th>
+<th>기기</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E0 판매 드라이버 확인 (1주)</td>
+<td>판매 드라이버에서 r는 얼마인가</td>
+<td>Exynos 850 폰(기본 Android, adb로 benchncnn·hetero), RK3566(판매
+libmali). 4개 모델</td>
+<td>같은 모델의 E850 panvk</td>
+<td>r를 잼. 0.15~0.6이면 영역 주장이 선다. 0.8 이상이면 “느린 GPU”
+주장을 접고 N3·N4로 간다</td>
+<td>폰, RK3566</td>
+</tr>
+<tr>
+<td>E1 비용 나누기 (1~2주)</td>
+<td>d_열, d_DRAM, d_드라이버는 각각 얼마인가</td>
+<td>d_열: GPU 발열 셰이더를 듀티 0~100%로 돌리며 CPU NCNN 처리량, 클럭,
+온도를 잰다. 방열판·선풍기로 열과 전력 한도를 가른다. d_DRAM: GPU 스트림
+셰이더로 대역을 0~최대로 올린다(CPU 클럭 고정). d_드라이버: 제출
+스레드의 코어와 클럭을 바꾼다</td>
+<td>셰이더 없음</td>
+<td>세 항의 합이 11.118의 6~12%를 ±2%p로 설명</td>
+<td>보드4</td>
+</tr>
+<tr>
+<td>E2 식 검증 (3주차)</td>
+<td>g = r(1 − d_g) − d_c가 맞는가</td>
+<td>모델 4 × CPU 스레드 {3, 4, 6, 8} × GPU 몫 × 기기 2 이상 = 30개 넘는
+조합에서 예측과 실측</td>
+<td>—</td>
+<td>평균 오차 5%p 이하, R² 0.8 이상</td>
+<td>보드4, 폰 또는 RK3566</td>
+</tr>
+<tr>
+<td>E3 셰이더 (3~6주)</td>
+<td>N1로 r가 얼마나 오르나</td>
+<td>층별 roofline(panvk·판매). Mesa 셰이더 통계(스필, 점유), 튜닝
+전후</td>
+<td>NCNN 기본 셰이더</td>
+<td>위 N1 목표</td>
+<td>보드4, 폰</td>
+</tr>
+<tr>
+<td>E4 넘겨주기 (3~5주)</td>
+<td>N2로 층 나누기가 살아나나</td>
+<td>C++ 무복사 + futex. ResNet18·YOLO 층별 분할</td>
+<td>Python cothread(11.118), 이상 천장</td>
+<td>위 N2 목표</td>
+<td>보드4</td>
+</tr>
+<tr>
+<td>E5 끝에서 끝 비교 (6~8주)</td>
+<td>개선한 NCNN이 가장 강한 기준선을 이기나</td>
+<td>4개 모델, 30~60분 정상 상태</td>
+<td>최선의 CPU만(4·6·8스레드, 두 클러스터 모두), GPU만, μLayer식 채널
+분할, CoDL식(NCNN 안에 재구현), 프레임 단위 round-robin(Ev-Edge식),
+TFLite(XNNPACK·GPU 위임), MNN(판매 기기)</td>
+<td>최선의 CPU만 대비 +25% 이상(E850 4모델 중 3), 판매 기기 +15% 이상,
+CoDL식 대비 +10% 이상</td>
+<td>보드4, 폰, RK3566, 젯슨</td>
+</tr>
+<tr>
+<td>E6 실제 시스템 (8~11주)</td>
+<td>바쁜 시스템에서 느린 GPU가 더 값진가</td>
+<td>보드6 DVS + USB 카메라 실시간 지각. AI 셋(dvs-act·bin·face)을
+onnxruntime에서 개선한 NCNN으로 옮긴다. 모니터
+자극(<code>tools/host/bino</code>)으로 이벤트율 1~110 M ev/s.
+포토다이오드 + LED로 빛→판단 지연. 트랙 A의 판독률 규칙을 손잡이로
+넣는다</td>
+<td>지금 판(onnxruntime CPU), 같은 센서의 젯슨</td>
+<td>같은 정확도에서 CPU 1코어 이상 확보 또는 판단당 에너지 −20%. 폭주 때
+이벤트 손실 0</td>
+<td>보드6, 젯슨</td>
+</tr>
+<tr>
+<td>E7 여러 대 재현 (10~12주)</td>
+<td>칩마다 다른 열 특성에서도 계획기가 맞나</td>
+<td>E2·E5를 같은 보드 6대에서</td>
+<td>보드마다 고정 계획</td>
+<td>2분 보정으로 대마다 맞춘다. 대 사이 편차를 보고</td>
+<td>보드3·4·5·7·8·9</td>
+</tr>
+</tbody>
+</table>
+<p><strong>넣을 그림(계획).</strong></p>
+<ol type="1">
+<li>영역 지도: x = r, y = g. 손익분기선과 기기별 점(E850 panvk·개선 판,
+판매 드라이버, 젯슨).</li>
+<li>d_c 분해 막대(열, DRAM, 드라이버). 기기별.</li>
+<li>식 검증 산점도(예측 대 실측, 30개 넘는 조합).</li>
+<li>G52 층별 roofline. 튜닝 전후.</li>
+<li>60분 정상 상태 시계열(처리량, 클럭, 온도). 기준선과 개선 판.</li>
+<li>보드6 실시간 시스템의 코어별 CPU와 판단당 에너지. 이벤트율에
+따라.</li>
+</ol>
+<h2 id="관문과-접는-기준">7. 관문과 접는 기준</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>관문</th>
+<th>날짜</th>
+<th>보는 것</th>
+<th>통과하지 못하면</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G0</td>
+<td>2026-12-07</td>
+<td>E0: 판매 드라이버의 r</td>
+<td>기기를 못 구하면 RK3566만으로 간다. r가 0.8 이상이면 “느린 GPU”
+주장을 빼고 N3·N4 중심으로 다시 쓴다</td>
+</tr>
+<tr>
+<td>G1</td>
+<td>2026-12-21</td>
+<td>E1·E2: 식이 맞는가</td>
+<td>오차가 10%p를 넘으면 식을 빼고 측정 논문(IEEE TMC, 워크숍)으로
+내린다</td>
+</tr>
+<tr>
+<td>G2</td>
+<td>2027-01-25</td>
+<td>E3~E5: 개선한 NCNN이 이기는가</td>
+<td>최선의 CPU만 대비 +15%도 못 넘으면 MobiCom 겨울을 접는다. MobiSys
+2028(2027-12 마감으로 추정, 미확인)이나 TMC로 간다</td>
+</tr>
+<tr>
+<td>G3</td>
+<td>2027-02-15</td>
+<td>E6·E7: 실제 시스템과 재현</td>
+<td>E6이 안 되면 E5까지로 쓰고 E6은 사례 연구로 줄인다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="투고처와-일정">8. 투고처와 일정</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>학회</th>
+<th>마감</th>
+<th>판단</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MobiSys 2027</td>
+<td>2026-12-04 AoE(<a href="https://www.sigmobile.org/mobisys/2027/call_for_papers/">CFP</a>)</td>
+<td>4일 남아 불가</td>
+</tr>
+<tr>
+<td><strong>MobiCom 2027 겨울 주기</strong></td>
+<td>미정(<a href="https://sigmobile.org/mobicom/2027/cfp.html">CFP</a>).
+2026년 겨울은 초록 3월 6일, 논문 3월 13일(<a href="https://sigmobile.org/mobicom/2026/">2026</a>)</td>
+<td><strong>1순위.</strong> 3월 초로 가정한다. 여름 주기는 이미
+지났다</td>
+</tr>
+<tr>
+<td>SenSys 2027 2차</td>
+<td>미정(<a href="https://sensys.acm.org/2027/cfp.html">CFP</a>)</td>
+<td>날짜가 나오면 MobiCom과 견준다</td>
+</tr>
+<tr>
+<td>MobiSys 2028</td>
+<td>2027년 12월로 추정(미확인)</td>
+<td>G2 실패 때</td>
+</tr>
+<tr>
+<td>IEEE TMC</td>
+<td>상시</td>
+<td>바닥</td>
+</tr>
+</tbody>
+</table>
+<p>MobiSys 2027의 본문은 12쪽이다. MobiCom 2027의 쪽수는 확인하지
+않았다. MobiCom 2027은 떨어진 논문을 마지막 마감 뒤 11개월 동안 다시 낼
+수 없다(<a href="https://sigmobile.org/mobicom/2027/cfp.html">CFP</a>).
+그래서 G2를 통과하지 못하면 내지 않는다.</p>
+<p><strong>주별 일정.</strong></p>
+<ul>
+<li>12월 1~7일: E0, 보드4 hetero C++ 첫 측정, 기기·장비 주문, 선행연구
+원문(CoDL, OPTiC, Pitfalls)</li>
+<li>12월 8~21일: E1, E2 → G1</li>
+<li>12월 22일~1월 25일: E3, E4, E5 → G2</li>
+<li>1월 26일~2월 15일: E6, E7 → G3</li>
+<li>2월 16일~3월 초: 쓰기, 그림, 코드 공개 준비, 투고</li>
+</ul>
+<h2 id="장비와-보드">9. 장비와 보드</h2>
+<p><strong>사거나 빌릴 것(가격 미확인).</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>순위</th>
+<th>장비</th>
+<th>쓰는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Exynos 850 폰 중고 1~2대(Galaxy A12 Exynos판·A13·A21s 등, 모델
+번호는 사기 전에 확인)</td>
+<td>E0, E2, E3, E5: 판매 드라이버. 심사의 첫 질문에 답한다</td>
+</tr>
+<tr>
+<td>2</td>
+<td>RK3566 보드 1대(A55 ×4 + Mali-G52, 판매 libmali)</td>
+<td>E0, E2, E5: 같은 GPU의 두 번째 기기</td>
+</tr>
+<tr>
+<td>3</td>
+<td>INA226급 전력계 2개</td>
+<td>E5, E6: 실측 에너지. 트랙 A·C와 공유</td>
+</tr>
+<tr>
+<td>4</td>
+<td>포토다이오드 + 증폭기 + ADC</td>
+<td>E6: 빛→판단 지연. 트랙 A·B와 공유(11.127 1순위)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>방열판, 작은 선풍기</td>
+<td>E1: 열 항과 전력 한도 가르기</td>
+</tr>
+<tr>
+<td>6</td>
+<td>(선택) RK3588 보드(Mali-G610)</td>
+<td>영역 지도에서 r ≈ 1 점</td>
+</tr>
+</tbody>
+</table>
+<p><strong>보드.</strong></p>
+<ul>
+<li>보드4: E0~E5의 주력이다. 센서가 없고 조용하다. 지금 꺼져 있어
+사용자가 켜야 한다.</li>
+<li>보드6: E6이다. 트랙 A의 판독률 실험과 시간을 나눠 쓴다.</li>
+<li>보드3·5·7·8·9: E7에 쓴다.</li>
+<li>젯슨: 대조용이다.</li>
+</ul>
+<p><strong>root가 필요한 일.</strong> cpufreq 고정과 kbase DVFS 설정은
+root가 필요하다. 보드4는 부팅 때 USB 호스트라 ACM root 셸이 없다. 그래서
+sudo 비밀번호를 사용자가 넣어야 한다. 이런 측정은 사용자가 있을 때
+몰아서 한다. 부트 이미지는 바꿀 필요가 없다(가설).</p>
+<h2 id="심사에서-나올-반론과-준비">10. 심사에서 나올 반론과 준비</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>반론</th>
+<th>답</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>“드라이버(panvk)가 덜 만들어져서 GPU가 느린 것뿐이다”</td>
+<td>E0에서 판매 드라이버 기기로 같은 식이 맞음을 보인다. d_열과 d_DRAM은
+드라이버와 무관하다(E1)</td>
+</tr>
+<tr>
+<td>“CPU 8코어를 다 쓰면 되지 GPU는 왜 쓰나”</td>
+<td>8스레드와 두 클러스터 기준선을 넣는다. 실제 시스템은 CPU 일부를 센서
+파이프라인이 쓴다(보드6 311%)</td>
+</tr>
+<tr>
+<td>“CoDL·OPTiC와 같다”</td>
+<td>영역(r &lt; 1), 비용을 항목별로 나눈 것, 센서 파이프라인, 식의
+예측력. 단 원문을 읽고 표를 고친다</td>
+</tr>
+<tr>
+<td>“공학일 뿐이다”</td>
+<td>식과 2분 보정, 여러 기기 일반화, NCNN 상류 PR과 공개 코드</td>
+</tr>
+<tr>
+<td>“에너지를 추정했다”</td>
+<td>INA226 실측. <code>cpuidle.off=1</code>을 밝히고 동적 에너지를 따로
+적는다</td>
+</tr>
+<tr>
+<td>“피크만 보였다”</td>
+<td>30~60분 정상 상태, P50/P99</td>
+</tr>
+<tr>
+<td>“한 칩 이야기다”</td>
+<td>E850(열린·판매 스택), RK3566, 젯슨 대조, 같은 보드 6대</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인하지-못한-것">11. 확인하지 못한 것</h2>
+<ul>
+<li>CoDL과 OPTiC가 열과 DRAM 경합을 비용에 어떻게 넣는지는 검색 요약만
+봤다. 원문을 읽기 전까지 4절 표의 ’다른 점’은 잠정이다.</li>
+<li>RK3566 Mali-G52의 구성(EE 수, 클럭)을 E850 G52와 비교하지 않았다.
+benchncnn의 모델 파일은 msbench 것과 다르다. 그래서 1절의 2.7~4.7배와
+2절의 r ≈ 0.35~0.4는 대략값이다.</li>
+<li>Exynos 850 폰의 판매 Vulkan 드라이버가 fp16·int8을 알리는지 확인하지
+않았다.</li>
+<li>MobiCom 2027 겨울과 SenSys 2027 2차 마감은 아직 발표되지 않았다.
+MobiCom 쪽수 제한도 확인하지 않았다.</li>
+<li>장비 가격과 중고 폰 구입처를 확인하지 않았다.</li>
+<li>2절의 “in-order 코어가 드라이버 일에 약하다”는 해독 측정에서 끌어온
+가설이다. 제출 준비 자체의 사이클은 재지 않았다.</li>
+<li>C++ <code>hetero</code>(25ae4b8)는 빌드만 했고 보드에서 한 번도
+돌리지 않았다.</li>
+</ul>
+<h2 id="이번-주-할-일">12. 이번 주 할 일</h2>
+<ol type="1">
+<li><strong>보드4 켜기(사용자).</strong> 켜지면 <code>hetero</code>로
+cpu·gpu·both를 4개 모델에서 잰다. E1의 기준이 되고, Python 판(11.118)과
+같은지도 본다.</li>
+<li><strong>주문(사용자 결정).</strong> Exynos 850 폰, RK3566 보드,
+INA226. 포토다이오드는 11.127 계획과 함께 주문한다.</li>
+<li><strong>E1 셰이더 작성.</strong> 발열 셰이더(fma 듀티)와 DRAM 스트림
+셰이더를 Vulkan compute로 쓴다.</li>
+<li><strong>원문 읽기.</strong> CoDL, OPTiC, Pitfalls, HaX-CoNN을 읽고
+4절 표를 고친다.</li>
+<li><strong>Android 판 <code>hetero</code>.</strong> NDK로 빌드해 폰이
+오면 바로 돌린다.</li>
+</ol>
+</body>
+</html>

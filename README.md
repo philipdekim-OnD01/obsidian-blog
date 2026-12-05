@@ -34,6 +34,13 @@ AI 수학이나 TabPFN의 다음 단계가 아닙니다. CPU 실행·레지스�
 
 1. **ARM 아키텍처 · CP15 · TrustZone**: CPU·ALU·r0~r15 → CPSR/SPSR → CP15·MRC·VBAR → MMU·TLB·캐시 → 예외·인터럽트 → TrustZone·공격과 방어 → Exynos 4412/850 비교. [46장 편집형 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/arm-architecture-cp15-trustzone-editable-16x9.html)
 2. **E850-96 DVS 드라이버 실습**: ARM 기초를 실제 Exynos850 보드에 적용합니다. Device Tree → I²C·RESET → 커널 모듈 빌드 → Pablo/V4L2 → MIPI CSI-2 문제 해결 → 이벤트 디코딩. [39장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-dvs-driver-lab-20261109.html)
+3. **E850-96에 리눅스를 올린 과정**: Android 10 보드에 vendor 5.10 커널과 Debian 12를 올리고, 장치 드라이버를 하나씩 살리고, X 데스크톱과 GPU까지 쓰게 만든 순서와 방법. [26장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-linux-bringup-lecture-20261123.html)
+4. **E850-96 보드에 기능을 골라 넣기**: 유선랜·오디오·영상 코덱·Bluetooth·USB 호스트·X 데스크톱을 명령 한 줄로 넣고 빼는 구조, 순서, 실패와 고친 방법. [28장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-features-lecture-20261121.html)
+5. **E850-96 현미경 실험실**: MIPI→USB 현미경 키트를 E850-96에 꽂고 웹 브라우저로 보고·찍고·세고·기록하는 실험실을 만든 과정. [21장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-scope-lab-lecture-20261123.html)
+6. **DVS 두 대의 양안 보상 영상 합성**: 품질이 나쁜 이벤트 카메라 두 대로 좋은 영상 하나를 만드는 U-Net 학습 합성. [36장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-dvs-binocular-lecture-20261116.html)
+7. **U-Net, 한 층씩 쉽게 배우기**: 두 DVS 보드의 영상을 하나로 합친 U-Net을 Conv 15개 층과 그 사이 연산까지 하나씩 풀어 쓴 강의. [58장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-dvs-unet-lecture-20261118.html)
+8. **같은 일, 다른 Arm 코어: Cortex-A55 vs A78AE**: 선풍기 앞 DVS·카메라 양안을 E850(Cortex-A55)과 Jetson Orin Nano(Cortex-A78AE)에서 같이 돌리고 차이를 코어 구조로 설명. [23장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-arm-core-a55-a78ae-lecture-20261130.html)
+9. **연구 설계 · NCNN CPU + GPU 분산 추론**: 제8강의 측정을 이어, NPU 없는 Exynos850에서 CPU 코어와 Mali-G52를 함께 쓰는 논문 설계. 이득 식 g = r(1 − d_g) − d_c, 선행연구, NCNN 개선 넷, 실험 E0~E7. [설계 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-ncnn-cpu-gpu-paper-design-20261130.html)
 
 ### 트랙 C · 온디바이스 AI 및 엣지 실습
 
@@ -172,6 +179,13 @@ AlexNet부터 DenseNet·MobileNet의 이미지 분류 구조, YOLO의 실시간 
 |---|---|---|---|
 | 01 · ARM 시스템 기초 | [ARM Architecture · CP15 · TrustZone 전체 강의](https://philipdekim-ond01.github.io/obsidian-blog/arm-architecture-cp15-trustzone-editable-16x9.html) | CPU·ALU·버스·레지스터 파일 → r0~r15와 SP/LR/PC → CPSR·SPSR → 예외·IRQ·VBAR → CP15와 MRC 명령 해독 → MMU·TLB·캐시 → TrustZone·보안 공격 → Exynos 4412/850 비교 → DVS 시스템 적용 | 16:9 편집형 HTML · 46장 |
 | 02 · E850-96 DVS 드라이버 | [E850-96 DVS 드라이버 실습 · 39장](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-dvs-driver-lab-20261109.html) | Device Tree·I²C 센서 매칭 → dvs.ko·probe·RESET → 커널 모듈 빌드·dmesg 검증 → Pablo/V4L2·MIPI CSI-2 → IRQ 폭주·CRC 오류 해결 → DVS 이벤트 디코더·실습 평가 | 16:9 HTML · 39장 · 2026-11-09 |
+| 03 · E850-96에 리눅스를 올린 과정 | [E850-96에 리눅스를 올린 과정 · 26장](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-linux-bringup-lecture-20261123.html) | Android 10 보드에 vendor 5.10 커널과 Debian 12를 올리고, 장치 드라이버를 하나씩 살리고, X 데스크톱과 GPU까지 쓰게 만든 순서와 방법 | 16:9 HTML · 26장 · 2026-11-23 |
+| 04 · E850-96 보드에 기능을 골라 넣기 | [E850-96 보드에 기능을 골라 넣기 · 28장](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-features-lecture-20261121.html) | 유선랜·오디오·영상 코덱·Bluetooth·USB 호스트·X 데스크톱을 명령 한 줄로 넣고 빼는 구조, 순서, 실패와 고친 방법 | 16:9 HTML · 28장 · 2026-11-21 |
+| 05 · E850-96 현미경 실험실 | [E850-96 현미경 실험실 · 21장](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-scope-lab-lecture-20261123.html) | MIPI→USB 현미경 키트를 E850-96에 꽂고 웹 브라우저로 보고·찍고·세고·기록하는 실험실을 만든 과정 | 16:9 HTML · 21장 · 2026-11-23 |
+| 06 · DVS 두 대의 양안 보상 영상 합성 | [DVS 두 대의 양안 보상 영상 합성 · 36장](https://philipdekim-ond01.github.io/obsidian-blog/e850-dvs-binocular-lecture-20261116.html) | 품질이 나쁜 이벤트 카메라 두 대로 좋은 영상 하나를 만드는 U-Net 학습 합성 | 16:9 HTML · 36장 · 2026-11-16 |
+| 07 · U-Net, 한 층씩 쉽게 배우기 | [U-Net, 한 층씩 쉽게 배우기 · 58장](https://philipdekim-ond01.github.io/obsidian-blog/e850-dvs-unet-lecture-20261118.html) | 두 DVS 보드의 영상을 하나로 합친 U-Net을 Conv 15개 층과 그 사이 연산까지 하나씩 풀어 쓴 강의 | 16:9 HTML · 58장 · 2026-11-18 |
+| 08 · 같은 일, 다른 Arm 코어: Cortex-A55 vs A78AE | [같은 일, 다른 Arm 코어: Cortex-A55 vs A78AE · 23장](https://philipdekim-ond01.github.io/obsidian-blog/e850-arm-core-a55-a78ae-lecture-20261130.html) | 선풍기 앞 DVS·카메라 양안을 E850(Cortex-A55)과 Jetson Orin Nano(Cortex-A78AE)에서 같이 돌리고 차이를 코어 구조로 설명 | 16:9 HTML · 23장 · 2026-11-30 |
+| 09 · 연구 설계 | [NCNN CPU + GPU 분산 추론 논문 설계](https://philipdekim-ond01.github.io/obsidian-blog/e850-ncnn-cpu-gpu-paper-design-20261130.html) | 제8강의 측정을 이어, NPU 없는 Exynos850에서 CPU 코어와 Mali-G52를 함께 쓰는 논문 설계. 이득 식 g = r(1 − d_g) − d_c, 선행연구, NCNN 개선 넷, 실험 E0~E7 | 문서 HTML · 2026-11-30 |
 
 강의 중 특히 `MRC p15, 0, r0, c12, c0, 0`은 CP15의 VBAR 값을 r0로 읽는 명령이라는 점을 레지스터 맵으로 설명합니다. `r15(PC)`와 `p15(CP15)`는 서로 다른 번호 체계이며, `c12`는 메모리 주소가 아닌 시스템 레지스터 선택 필드입니다. CPU 내부 레지스터 변조 공격과 TrustZone의 보호 범위 및 한계도 구분합니다.
 
