@@ -9,6 +9,15 @@
 - [전체 웹사이트 첫 화면](https://philipdekim-ond01.github.io/obsidian-blog/)
 - [사이트 시작 페이지 (index.html)](https://philipdekim-ond01.github.io/obsidian-blog/index.html)
 
+## 새 강의 · 뇌과학 기반 AI와 BCI 인지적 부담
+
+| 강의자료 | 핵심 내용 | 형식 |
+|---|---|---|
+| [생각만으로 조종하면 왜 피곤할까? — BCI 인지적 부담과 Shared Autonomy](https://philipdekim-ond01.github.io/obsidian-blog/bci-cognitive-load-shared-autonomy-editable-16x9.html) | 운동상상 BCI에서 주의집중 요구(Attentional Demand), 인지부담(Cognitive Load), 정신적 피로(Mental Fatigue), BCI Inefficiency를 구분하고, 직접 제어와 Shared Autonomy를 로봇팔·명령 대역폭·안전성·사용성 검증 관점에서 비교합니다. 매 슬라이드에 쉬운 용어 설명과 자체 SVG 도식을 포함합니다. | 14장 · 16:9 편집형 HTML |
+
+- [HTML 소스 및 편집](https://github.com/philipdekim-OnD01/obsidian-blog/blob/main/bci-cognitive-load-shared-autonomy-editable-16x9.html): 강의 화면에서 '편집 시작'으로 제목·설명·각 페이지 주석을 수정하고 '편집본 HTML 저장'으로 저장할 수 있습니다.
+- 근거 자료: 권지이, Agora Session 1 「뇌파 및 측정법」(뇌파의 집단활동, EEG/ECoG 측정 한계), Session 5 「Neural Encoding」(의도 디코딩 + AI 동작 완성). 용어·Shared Autonomy 설계 논의는 강의용 확장 해설이며 실제 성능 실험 결과가 아닙니다.
+
 ## 최근 추가 강의 · AI 최적화와 엣지 추론
 
 | 강의자료 | 핵심 내용 | 형식 |
