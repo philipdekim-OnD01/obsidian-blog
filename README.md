@@ -33,7 +33,7 @@ Baker·Wurgler, Tetlock, Edmans·García·Norli의 투자심리 연구를 Shille
 | [EX 03 · 혈압 선형회귀 초심자용](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_03_Blood_Pressure_Linear_Regression_Beginner_editable_16x9.html) | 실제 18개 혈압 데이터로 선형회귀를 만드는 과정, 줄마다 주석이 있는 Python 코드, 21개 그림, 매 장 하단 용어 풀이. [Colab 직접 실행](https://colab.research.google.com/github/philipdekim-OnD01/obsidian-blog/blob/main/ml-code-lectures/EX_03_Blood_Pressure_Linear_Regression_Beginner_Colab.ipynb) | 36장 · 16:9 편집형 HTML + Colab |
 | [AI 모델의 본질 · Llama 3.1 8B](https://philipdekim-ond01.github.io/obsidian-blog/llama-31-8b-ai-model-fundamentals-editable-16x9.html) | 80.3억 파라미터, 226개 행렬, Attention·FFN·GQA, 학습과 추론, 양자화·HBM·GPU·KV Cache를 도식과 인터랙티브 예제로 설명합니다. | 23장 · 16:9 편집형 HTML |
 | [AI의 본질과 수학적 최적화](https://philipdekim-ond01.github.io/obsidian-blog/ai-optimization-lagrange-transformer-editable-16x9.html) | AI의 정의와 추론에서 출발해 현실과 모델의 차이를 줄이는 개발 과정을 설명합니다. 실제 10·예측 8의 예제에서 경사하강법, 라그랑주와 KKT, Transformer, AI 반도체까지 이어집니다. | 28장 · 16:9 편집형 HTML |
-| [NCNN과 ARM 아키텍처의 AI 추론 혁신](https://philipdekim-ond01.github.io/obsidian-blog/ncnn-arm-codesign-lecture-editable-16x9.html) | NCNN·LiteRT 구조부터 NEON·Vulkan, Raspberry Pi 5 벤치마크와 CPU·GPU 협업 실습까지 다룹니다. | 72장 · 16:9 편집형 HTML |
+| [NCNN과 ARM 아키텍처의 AI 추론 혁신](https://philipdekim-ond01.github.io/obsidian-blog/ncnn-arm-codesign-lecture-editable-16x9.html) | PyTorch에서 학습한 ResNet의 ARM 실행 원리 → TFLite/LiteRT와 Tencent NCNN의 개발 배경·내부 구조 → NEON·Packing·Winograd·메모리 최적화 → Profiling·Ablation 연구방법 → Dot Product·I8MM·SVE2·SME2·KleidiAI → Raspberry Pi 5 벤치마크·CPU/GPU 병렬 추론 시뮬레이션 → 선행논문·실습·Hardware-Software Co-design 연구 설계. 김임환 교수 · 삼성전자(주) DS산학교수실. | 72장 · 16:9 편집형 HTML · 교수자 주석·기술 도해·시뮬레이터 |
 
 ### 추천 학습 경로 · 4개 독립 트랙
 
@@ -74,7 +74,8 @@ AI 수학이나 TabPFN의 다음 단계가 아닙니다. CPU 실행·레지스�
 트랙 A의 머신러닝·딥러닝을 활용합니다. 트랙 B의 ARM 구조를 알고 있으면 성능·메모리·보안 문제를 깊이 분석할 수 있지만, 입문 실습의 필수 선행 강좌는 아닙니다.
 
 1. **Raspberry Pi 5 · 온디바이스 AI**: OS·Wi-Fi·SSH·카메라 → TFLite 추론 → 모델 경량화·QAT. [실습 준비 30장](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-06-raspberry-pi5-setup-rps-tflite-30slides.html)
-2. **DVS OnDevice AI**: 먼저 [E850-96 드라이버 실습 39장](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-dvs-driver-lab-20261109.html)에서 센서 제어와 MIPI 수신 과정을 이해하고, [DVS 전체 강의·실습](https://philipdekim-ond01.github.io/obsidian-blog/dvs-ondevice-ai/)에서 이벤트 디코딩·실시간 모델 처리·응용으로 확장합니다.
+2. **NCNN과 ARM 아키텍처의 AI 추론 혁신**: 모델 경량화 이후 실행 엔진이 어떻게 ARM CPU를 최적화하는지 이해하고, Raspberry Pi 5에서 추론 병목과 CPU·GPU 협력 실행을 분석합니다. [72장 편집형 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/ncnn-arm-codesign-lecture-editable-16x9.html)
+3. **DVS OnDevice AI**: 먼저 [E850-96 드라이버 실습 39장](https://philipdekim-ond01.github.io/obsidian-blog/e850-96-dvs-driver-lab-20261109.html)에서 센서 제어와 MIPI 수신 과정을 이해하고, [DVS 전체 강의·실습](https://philipdekim-ond01.github.io/obsidian-blog/dvs-ondevice-ai/)에서 이벤트 디코딩·실시간 모델 처리·응용으로 확장합니다.
 
 ### 트랙 D · 반도체 산업·제품·제조 응용
 
@@ -193,6 +194,7 @@ AlexNet부터 DenseNet·MobileNet의 이미지 분류 구조, YOLO의 실시간 
 | 03 · Quantization과 Pruning | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-03-lightweighting.html) | 모델 크기·추론 속도·정확도 균형 |
 | 04 · RPS QAT 기초 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-04-lightweighting-qat-beginner.html) | DenseNet121, QAT, TFLite 변환 |
 | 05 · ResNet RPS QAT 비교 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-05-resnet-rps-qat.html) | ResNet50과 DenseNet121 비교 |
+| 심화 · NCNN과 ARM 아키텍처의 AI 추론 혁신 (72장, 편집형) | [강의 슬라이드 열기](https://philipdekim-ond01.github.io/obsidian-blog/ncnn-arm-codesign-lecture-editable-16x9.html) | TFLite/NCNN 내부 구조, Tencent 개발 방법론, ARM 명령어·메모리·GPU 최적화, 공개 벤치마크와 가정 기반 시뮬레이션, 선행논문 및 실험 설계 |
 | 온디바이스 AI 경량화 세션 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-lightweighting-session.html) | PTQ·QAT·Pruning·Clustering |
 | AI반도체설계혁신특론 핵심 복습 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/ai-semiconductor-course-review-ondevice-lightweighting.html) | 선형대수부터 경량화까지 |
 | Raspberry Pi SSD 객체탐지 실습 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/rsp-ssd-lab-raspberry-pi-object-detection.html) | SSD 실습과 성능 비교 |
