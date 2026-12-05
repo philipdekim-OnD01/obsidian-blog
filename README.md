@@ -9,6 +9,14 @@
 - [전체 웹사이트 첫 화면](https://philipdekim-ond01.github.io/obsidian-blog/)
 - [사이트 시작 페이지 (index.html)](https://philipdekim-ond01.github.io/obsidian-blog/index.html)
 
+## 기업 분석 · 실적과 주가, 기대와 투자심리
+
+| 강의자료 | 핵심 내용 | 형식 |
+|---|---|---|
+| [실적은 좋아졌는데 주가는 왜 떨어질까?](https://philipdekim-ond01.github.io/obsidian-blog/stock-price-expectations-sentiment-cisco-samsung-20261206.html) | 시스코 25년 고점 회복, 삼성전자 2024 이익 회복·주가 하락과 2025.01.08 예상 미달 실적·주가 상승, 투자심리 논문 5편, EPS·PER 계산 실습과 기사 분류 활동 | 31장 · 60–75분 · 16:9 편집형 HTML |
+
+Baker·Wurgler, Tetlock, Edmans·García·Norli의 투자심리 연구를 Shiller의 과도한 변동성, Fama의 효율적 시장과 함께 읽습니다. 매 장 쉬운 용어 풀이와 출처 링크, 발표 모드·본문 편집·HTML 저장·PDF 인쇄를 지원합니다. 삼성전자 사례는 역사적 기간을 명시하고, 주가 하락을 감정만으로 단정하지 않습니다.
+
 ## 새 강의 · 뇌과학 기반 AI와 BCI 인지적 부담
 
 | 강의자료 | 핵심 내용 | 형식 |
