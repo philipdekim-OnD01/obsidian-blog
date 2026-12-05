@@ -9,6 +9,13 @@
 - [전체 웹사이트 첫 화면](https://philipdekim-ond01.github.io/obsidian-blog/)
 - [사이트 시작 페이지 (index.html)](https://philipdekim-ond01.github.io/obsidian-blog/index.html)
 
+## 최근 추가 강의 · AI 최적화와 엣지 추론
+
+| 강의자료 | 핵심 내용 | 형식 |
+|---|---|---|
+| [AI의 본질과 수학적 최적화](https://philipdekim-ond01.github.io/obsidian-blog/ai-optimization-lagrange-transformer-editable-16x9.html) | 손실함수와 경사하강법, 라그랑주 제약 최적화, Transformer의 제약을 숫자 예제로 설명합니다. | 17장 · 16:9 편집형 HTML |
+| [NCNN과 ARM 아키텍처의 AI 추론 혁신](https://philipdekim-ond01.github.io/obsidian-blog/ncnn-arm-codesign-lecture-editable-16x9.html) | NCNN·LiteRT 구조부터 NEON·Vulkan, Raspberry Pi 5 벤치마크와 CPU·GPU 협업 실습까지 다룹니다. | 72장 · 16:9 편집형 HTML |
+
 ### 추천 학습 경로 · 4개 독립 트랙
 
 하나의 긴 필수 수강 순서가 아니라, 학습 목표에 따라 선택하는 네 가지 트랙입니다. 공통 도입을 마친 뒤 AI 알고리즘, ARM 시스템, 온디바이스 실습, 반도체 응용 중 필요한 분야를 선택하세요.
