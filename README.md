@@ -22,6 +22,7 @@
 
 | 강의자료 | 핵심 내용 | 형식 |
 |---|---|---|
+| [EX 03 · 혈압 선형회귀 초심자용](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_03_Blood_Pressure_Linear_Regression_Beginner_editable_16x9.html) | 실제 18개 혈압 데이터로 선형회귀를 만드는 과정, 줄마다 주석이 있는 Python 코드, 21개 그림, 매 장 하단 용어 풀이. [Colab 직접 실행](https://colab.research.google.com/github/philipdekim-OnD01/obsidian-blog/blob/main/ml-code-lectures/EX_03_Blood_Pressure_Linear_Regression_Beginner_Colab.ipynb) | 36장 · 16:9 편집형 HTML + Colab |
 | [AI 모델의 본질 · Llama 3.1 8B](https://philipdekim-ond01.github.io/obsidian-blog/llama-31-8b-ai-model-fundamentals-editable-16x9.html) | 80.3억 파라미터, 226개 행렬, Attention·FFN·GQA, 학습과 추론, 양자화·HBM·GPU·KV Cache를 도식과 인터랙티브 예제로 설명합니다. | 23장 · 16:9 편집형 HTML |
 | [AI의 본질과 수학적 최적화](https://philipdekim-ond01.github.io/obsidian-blog/ai-optimization-lagrange-transformer-editable-16x9.html) | AI의 정의와 추론에서 출발해 현실과 모델의 차이를 줄이는 개발 과정을 설명합니다. 실제 10·예측 8의 예제에서 경사하강법, 라그랑주와 KKT, Transformer, AI 반도체까지 이어집니다. | 28장 · 16:9 편집형 HTML |
 | [NCNN과 ARM 아키텍처의 AI 추론 혁신](https://philipdekim-ond01.github.io/obsidian-blog/ncnn-arm-codesign-lecture-editable-16x9.html) | NCNN·LiteRT 구조부터 NEON·Vulkan, Raspberry Pi 5 벤치마크와 CPU·GPU 협업 실습까지 다룹니다. | 72장 · 16:9 편집형 HTML |
@@ -114,7 +115,7 @@ AI 수학의 기본 개념을 익힌 다음, 실제 머신러닝 알고리즘들
 
 강의자료 첫 페이지에는 제목과 강사 김임환을 표시했으며, 화면 상단에서 편집 모드 전환, 수정본 HTML 저장, PDF 인쇄를 할 수 있습니다. 이 자료를 먼저 보면 뒤의 Python 코드 실습에서 “왜 이 모델을 쓰는가”를 이해하기 쉬워집니다.
 
-## 머신러닝 Python 코드 실습 · 7개 예제 / 80장 편집형 슬라이드
+## 머신러닝 Python 코드 실습 · 7개 예제 / 기존 80장 + 초심자 확장 36장
 
 7개 Jupyter Notebook의 코드 흐름을 따라가며 퍼셉트론부터 MNIST까지 학습하는 강의자료입니다. 각 HTML은 16:9 화면, 코드별 쉬운 해설, 텍스트 직접 편집, 슬라이드 추가·복제·삭제, 수정본 HTML 저장과 PDF 인쇄를 지원합니다. 강의자료의 편집 내용은 각자의 브라우저 또는 다운로드한 파일에만 반영되며 GitHub 원본은 변경되지 않습니다.
 
@@ -124,6 +125,7 @@ AI 수학의 기본 개념을 익힌 다음, 실제 머신러닝 알고리즘들
 | EX 01 | [퍼셉트론](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_01_Perceptron_editable_16x9.html) | 입력, 가중치, 편향, 활성화 함수 | 9장 |
 | EX 02 | [가설함수 최적화](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_02_Optimize_Hypothesis_editable_16x9.html) | MSE, 경사하강법, 학습률 | 10장 |
 | EX 03 | [혈압 선형회귀](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_03_Blood_Pressure_Linear_Regression_editable_16x9.html) | 혈압 예측, 회귀계수, 오차 해석 | 11장 |
+| EX 03 입문 확장 | [그림과 한 줄 주석으로 배우는 혈압 선형회귀](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_03_Blood_Pressure_Linear_Regression_Beginner_editable_16x9.html) | 원본 18개 데이터 · 21개 SVG 개념도 · W·B·MSE·경사하강법·잔차·R² · 매 장 하단 쉬운 용어 풀이 · [Colab 실행](https://colab.research.google.com/github/philipdekim-OnD01/obsidian-blog/blob/main/ml-code-lectures/EX_03_Blood_Pressure_Linear_Regression_Beginner_Colab.ipynb) | 36장 |
 | EX 04 | [Keras 다중 입력·다중 출력](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_04_Multi_Input_Multi_Output_Keras_editable_16x9.html) | 여러 입력 변수와 여러 출력 동시 예측 | 11장 |
 | EX 05 | [로지스틱 회귀](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_05_Logistic_Regression_editable_16x9.html) | Sigmoid, 확률, 이진 분류 | 11장 |
 | EX 06 | [Softmax 분류](https://philipdekim-ond01.github.io/obsidian-blog/ml-code-lectures/EX_06_Softmax_Classification_editable_16x9.html) | 3개 클래스 예측, 분류 정확도 | 13장 |
