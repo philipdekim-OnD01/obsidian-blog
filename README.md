@@ -13,7 +13,7 @@
 
 | 강의자료 | 핵심 내용 | 형식 |
 |---|---|---|
-| [AI의 본질과 수학적 최적화](https://philipdekim-ond01.github.io/obsidian-blog/ai-optimization-lagrange-transformer-editable-16x9.html) | 손실함수와 경사하강법, 라그랑주 제약 최적화, Transformer의 제약을 숫자 예제로 설명합니다. | 17장 · 16:9 편집형 HTML |
+| [AI의 본질과 수학적 최적화](https://philipdekim-ond01.github.io/obsidian-blog/ai-optimization-lagrange-transformer-editable-16x9.html) | 실제 10·예측 8에서 출발해 손실·경사하강법·라그랑주와 KKT·Transformer 마스크·AI 반도체 설계를 연결합니다. 도식·학습률 실습·매 장 하단 용어 풀이를 담았습니다. | 26장 · 16:9 편집형 HTML |
 | [NCNN과 ARM 아키텍처의 AI 추론 혁신](https://philipdekim-ond01.github.io/obsidian-blog/ncnn-arm-codesign-lecture-editable-16x9.html) | NCNN·LiteRT 구조부터 NEON·Vulkan, Raspberry Pi 5 벤치마크와 CPU·GPU 협업 실습까지 다룹니다. | 72장 · 16:9 편집형 HTML |
 
 ### 추천 학습 경로 · 4개 독립 트랙
