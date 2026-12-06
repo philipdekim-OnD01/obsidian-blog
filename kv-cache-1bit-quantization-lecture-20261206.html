@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV 캐시 1비트 양자화 강의</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root { --bg:#FBFBF8; --bg2:#F2F1EB; --navy:#14213D; --ink:#1B2333; --body:#3D4757; --dim:#5F6878; --line:#D8D7CF;
+        --blue:#2a78d6; --blue-soft:#E6EFFA; --orange:#eb6834; --soft:#F3F3EF; --s:1; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #2a2d33; font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px;
+       background: #1d1f24; color: #e6e6e6; font-size: 13px; }
+.bar span { flex: 1 1 260px; }
+.bar button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid #6b6f78; background: #3a3e46; color: #fff; cursor: pointer; }
+.bar b { font-variant-numeric: tabular-nums; }
+#deck { padding: 16px 0 40px; counter-reset: pg; }
+.frame { width: calc(1280px * var(--s)); height: calc(720px * var(--s)); margin: 0 auto 16px; box-shadow: 0 2px 10px rgba(0,0,0,.35); overflow: hidden; }
+.slide { width: 1280px; height: 720px; transform: scale(var(--s)); transform-origin: 0 0; position: relative; overflow: hidden;
+         padding: 50px 72px 78px; background: var(--bg); color: var(--body); display: flex; flex-direction: column; gap: 18px;
+         font-size: 21px; line-height: 1.5; counter-increment: pg; outline: none; }
+.slide:focus-within { box-shadow: inset 0 0 0 3px var(--blue); }
+.slide::before { content: "김임환 · 삼성전자 DS교수실 · E850 DVS 재현 백서"; position: absolute; left: 72px; bottom: 26px; font-size: 16px; color: var(--dim); }
+.slide::after { content: counter(pg); position: absolute; right: 72px; bottom: 26px; font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.slide.cover::before, .slide.cover::after { content: none; }
+h1, h2, h3, p, ul, ol, pre { margin: 0; }
+h2 { font-size: 34px; line-height: 1.25; color: var(--navy); font-weight: 700; letter-spacing: -.01em; }
+h3 { font-size: 22px; line-height: 1.35; color: var(--navy); font-weight: 700; margin-bottom: 8px; }
+.eb { font-size: 16px; font-weight: 700; letter-spacing: .06em; color: var(--blue); margin-bottom: -10px; }
+ul, ol { padding-left: 1.25em; } li + li { margin-top: 8px; }
+.small { font-size: 18px; line-height: 1.5; }
+.cap { font-size: 16px; line-height: 1.45; color: var(--dim); }
+.sub { font-size: 16px; color: var(--dim); font-weight: 400; }
+b { color: var(--ink); }
+code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .86em; background: #ECEBE4; padding: 1px 5px; border-radius: 4px; }
+pre { font: 16px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; background: #ECEBE4; color: var(--ink); padding: 10px 14px; border-radius: 8px; white-space: pre; overflow: hidden; }
+.ref { font-size: .68em; color: var(--blue); vertical-align: super; line-height: 0; margin-left: 2px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 18px; line-height: 1.4; }
+table.t17 { font-size: 17px; } table.t18 { font-size: 18px; } table.t19 { font-size: 19px; }
+table.t20 { font-size: 20px; } table.t20 td { padding: 10px 14px; }
+.lg .card { padding: 26px 28px; } .lg .card p { font-size: 22px; line-height: 1.55; }
+.formula { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 20px; }
+.frac p { text-align: center; padding: 2px 6px; } .frac p + p { border-top: 1.5px solid var(--ink); }
+.notes p { font-size: 18px; line-height: 1.45; }
+.ctitle { font-size: 19px; font-weight: 700; color: var(--navy); }
+svg.lc { display: block; } svg.lc .lg-grid { stroke: #E2E1DB; stroke-width: 1; }
+svg.lc .lg-t { fill: var(--dim); font-size: 16px; font-family: inherit; }
+svg.lc .lg-l { fill: none; stroke: var(--blue); stroke-width: 2.5; } svg.lc .lg-d { fill: var(--blue); stroke: var(--bg); stroke-width: 2; }
+.hb { display: flex; flex-direction: column; gap: 12px; }
+.hb-leg { display: flex; gap: 24px; font-size: 17px; color: var(--body); margin-left: 200px; }
+.hb-leg i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.hb-row { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; }
+.hb-c { font-size: 18px; color: var(--ink); text-align: right; line-height: 1.3; }
+.hb-t { display: flex; flex-direction: column; gap: 3px; border-left: 2px solid #9AA3B2; padding-right: 64px; }
+.hb-b { display: flex; align-items: center; gap: 8px; height: 22px; }
+.hb-b span { display: block; flex-shrink: 0; height: 22px; border-radius: 0 4px 4px 0; }
+.hb-o { background: var(--orange); } .hb-a { background: var(--blue); }
+.hb-b em { font-style: normal; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hb-ax { position: relative; height: 22px; font-size: 16px; color: var(--dim); margin-right: 64px; }
+.hb-ax span { position: absolute; transform: translateX(-50%); }
+th { background: var(--navy); color: #F5F3EE; text-align: left; padding: 8px 12px; font-weight: 600; }
+td { padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hl td { background: var(--blue-soft); }
+td.ai { color: var(--navy); font-weight: 700; background: var(--blue-soft); }
+.k2, .k3, .k4 { display: grid; gap: 22px; }
+.k2 { grid-template-columns: 1fr 1fr; align-items: start; } .k3 { grid-template-columns: repeat(3, 1fr); } .k4 { grid-template-columns: repeat(4, 1fr); }
+.k2.g2 { flex: 1; min-height: 0; grid-template-rows: 1fr 1fr; align-items: stretch; }
+.cols { display: grid; gap: 32px; flex: 1; min-height: 0; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; }
+.card.hl { background: var(--blue-soft); border-color: #B9D2F1; }
+.card.c4 { padding: 18px 18px; font-size: 18px; line-height: 1.5; }
+.fig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; height: 100%; }
+.fig img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fig svg.dg { width: 100%; height: 100%; margin: 0; max-width: none; }
+.fig.strip { flex: 0 0 auto; height: 200px; }
+.banner { background: var(--navy); color: #DCE4F2; border-radius: 12px; padding: 18px 24px; font-size: 20px; }
+.banner b { color: #fff; }
+.stats > div { border-top: 4px solid var(--blue); padding-top: 10px; }
+.stats .num { font-size: 58px; font-weight: 700; color: var(--blue); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stats .num.o { color: #C4501D; } .stats > div:nth-child(2) { border-top-color: var(--orange); }
+.stats .lbl { font-size: 17px; line-height: 1.45; color: var(--body); margin-top: 6px; }
+.stats.sm .num { font-size: 40px; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 22px 48px; margin-top: 10px; }
+.toc > div { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.toc b { grid-row: span 2; font-size: 30px; color: var(--blue); line-height: 1.1; }
+.toc .t { font-size: 24px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+.toc .d { font-size: 17px; color: var(--dim); }
+.kv { display: grid; grid-template-columns: 82px 1fr; gap: 14px; align-items: start; font-size: 19px; }
+.kv .k, p.k { font-size: 16px; font-weight: 700; color: #fff; background: var(--blue); border-radius: 999px; padding: 2px 0; text-align: center; margin-top: 3px; }
+p.k { display: inline-block; padding: 2px 14px; align-self: flex-start; margin: 0 0 -8px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; font-size: 17px; }
+.flow span { border: 1.5px solid #9AA3B2; border-radius: 8px; padding: 4px 10px; background: var(--soft); color: var(--ink); }
+.flow span.z { border-color: var(--blue); background: var(--blue-soft); }
+.flow i { font-style: normal; color: var(--dim); }
+.formula { background: var(--soft); border-radius: 8px; padding: 10px; margin: 10px 0; text-align: center; color: var(--ink); }
+.chips > div { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.4; }
+.chips .v { font-size: 22px; font-weight: 700; color: var(--navy); }
+.steps { font-size: 18px; line-height: 1.5; }
+.steps li + li { margin-top: 14px; }
+.ci .tk { position: relative; height: 18px; background: var(--soft); border-radius: 4px; margin-top: 4px; }
+.ci .z0 { position: absolute; left: 8.33%; top: -3px; bottom: -3px; width: 2px; background: #7D8594; }
+.ci .iv { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--blue); }
+.ci .pt { position: absolute; top: 1px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--navy); border: 2px solid var(--bg); }
+.ci .iv-t { font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ci .axis { font-weight: 400; font-size: 16px; color: #B9C3D6; margin-left: 6px; }
+.gain { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.gbar { display: flex; height: 54px; border-radius: 8px; overflow: hidden; }
+.gbar span { display: block; height: 100%; border-right: 2px solid var(--bg); }
+.gbar span:last-child { border-right: none; }
+.gs1 { background: var(--orange); } .gs2 { background: #9CC2EE; } .gs3 { background: var(--blue); }
+.glab { display: flex; font-size: 17px; line-height: 1.35; }
+.glab p { padding-right: 12px; }
+.glab b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.refs { font-size: 16px; line-height: 1.4; padding-left: 2em; }
+.refs li + li { margin-top: 5px; }
+.dark { background: var(--navy); color: #C9D3E6; }
+.dark h1, .dark h2 { color: #F5F3EE; } .dark .eb { color: #8FB8EE; } .dark b { color: #fff; }
+.dark::before, .dark::after { color: #8D9AB3; }
+.cover { justify-content: center; gap: 22px; padding-left: 96px; }
+.cover h1 { font-size: 60px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; max-width: 720px; }
+.cover .sub { font-size: 24px; color: #C9D3E6; max-width: 640px; line-height: 1.5; }
+.cover .who { margin-top: 26px; border-left: 4px solid var(--orange); padding-left: 18px; }
+.cover .name { font-size: 32px; font-weight: 700; color: #F5F3EE; }
+.cover .org { font-size: 22px; color: #C9D3E6; }
+.cover .date { font-size: 17px; color: #8D9AB3; }
+.eyes { position: absolute; right: 70px; top: 50%; width: 470px; height: 310px; transform: translateY(-50%); }
+.eyes span { position: absolute; top: 0; width: 310px; height: 310px; border-radius: 50%; border: 12px solid; }
+.eyes .e1 { left: 0; border-color: rgba(42,120,214,.9); }
+.eyes .e2 { right: 0; border-color: rgba(235,104,52,.85); }
+.end { justify-content: center; }
+.end h2 { font-size: 40px; }
+.take { font-size: 23px; line-height: 1.5; max-width: 1060px; }
+.take li + li { margin-top: 16px; }
+.qa { margin-top: 18px; font-size: 26px; font-weight: 700; color: #8FB8EE; }
+body.present { background: #000; overflow: hidden; }
+body.present .bar { display: none; }
+body.present #deck { padding: 0; }
+body.present .frame { display: none; margin: 0; box-shadow: none; }
+body.present .frame.on { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+body.present .slide:focus-within { box-shadow: none; }
+.slide { padding-top: 44px; gap: 16px; }
+pre { tab-size: 4; flex-shrink: 0; font-variant-ligatures: none; }
+code { font-variant-ligatures: none; }
+.slide { word-break: keep-all; overflow-wrap: break-word; }
+th code, .dark code, .banner code { background: rgba(255,255,255,.16); color: #fff; }
+.cols > *, .k2 > * { min-width: 0; }
+table.t16 { font-size: 16px; line-height: 1.38; } table.t16 td { padding: 5px 10px; } table.t16 th { padding: 6px 10px; }
+pre.sm { font-size: 13.5px; line-height: 1.42; padding: 8px 12px; }
+pre.xs { font-size: 12.5px; line-height: 1.38; padding: 7px 12px; }
+sup.n { font-size: .6em; color: #C4501D; font-weight: 700; margin-left: 1px; line-height: 0; }
+.dark sup.n { color: #F2A27E; }
+.fn { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; display: grid; grid-template-columns: 1fr 1fr;
+      gap: 2px 28px; font-size: 13.5px; line-height: 1.38; color: var(--dim); }
+.fn.one { grid-template-columns: 1fr; }
+.fn b { color: var(--body); }
+.fn sup.n { margin: 0 3px 0 0; }
+.tg { display: inline-block; font-size: 12.5px; font-weight: 700; line-height: 1.5; padding: 0 7px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--navy); vertical-align: 2px; white-space: nowrap; }
+.tg.o { background: #FBE6DC; color: #8A3412; }
+.lane { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: stretch; }
+.lane > i { font-style: normal; font-size: 30px; color: var(--dim); display: flex; align-items: center; justify-content: center; }
+.lane .card { display: flex; flex-direction: column; gap: 8px; }
+.lane .card .cap { margin-top: auto; }
+table.cores td { padding: 5px 12px; vertical-align: middle; }
+.cb { display: flex; align-items: center; gap: 8px; }
+.cb span { display: block; height: 14px; background: var(--blue); border-radius: 0 3px 3px 0; }
+.cb.o span { background: var(--orange); }
+.cb em { font-style: normal; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+i.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--blue); margin-left: 6px; vertical-align: 0; }
+i.sw.o { background: var(--orange); }
+.flow span small { font-size: 13px; color: var(--dim); }
+.flow span { text-align: center; line-height: 1.3; }
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  body { background: #fff; } .bar { display: none; } #deck { padding: 0; }
+  .frame { width: 1280px !important; height: 720px !important; margin: 0; box-shadow: none; break-after: page; display: block !important;
+           position: static !important; transform: none !important; }
+  .slide { transform: none !important; } .slide:focus-within { box-shadow: none; }
+}
+
+svg.dg { display: block; width: 100%; height: auto; }
+.k2 { grid-template-columns: 1fr 1fr; } .k3 { grid-template-columns: 1fr 1fr 1fr; }
+.cover h1 { max-width: 660px; } .cover .sub { max-width: 620px; }
+.covsum { position: absolute; right: 64px; top: 50%; transform: translateY(-50%); width: 430px; display: flex; flex-direction: column; gap: 16px; }
+.covsum div { border-left: 3px solid #8FB8EE; padding: 2px 0 2px 16px; font-size: 16.5px; line-height: 1.55; color: #C9D3E6; }
+.covsum b { display: block; color: #fff; font-size: 15px; letter-spacing: .06em; margin-bottom: 2px; }
+.card h3 { font-size: 19px; color: var(--ink); margin-bottom: 6px; }
+.card p, .card li { font-size: 17px; line-height: 1.5; }
+.card ul { padding-left: 1.1em; }
+table.t { font-size: 16.5px; line-height: 1.35; } table.t td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { padding: 7px 10px; font-size: 15.5px; }
+table.t td.ok { color: #1f7a3a; font-weight: 700; } table.t td.no { color: #b2401a; font-weight: 700; }
+pre.s { font-size: 14.5px; line-height: 1.45; }
+ul.b { font-size: 19px; line-height: 1.55; padding-left: 1.1em; } ul.b li + li { margin-top: 10px; }
+.flow { font-size: 15px; }
+
+.slide::before { content: "김임환 교수 · 삼성전자 DS 교수실 · KV 캐시 1비트 양자화 논문 지도"; }
+img.shot { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.figbox { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.figbox img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.k2.w64 { grid-template-columns: 1.6fr 1fr; } .k2.w46 { grid-template-columns: 1fr 1.6fr; }
+table.t td.c, table.t th.c { text-align: center; white-space: nowrap; }
+.big { font-size: 26px; line-height: 1.45; }
+.mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+.note { font-size: 15px; color: var(--dim); }
+.pill { display: inline-block; font-size: 14px; font-weight: 700; padding: 1px 10px; border-radius: 999px; background: var(--blue-soft); color: var(--navy); }
+.pill.o { background: #FBE6DC; color: #8A3412; }
+.grow { flex: 1; min-height: 0; }
+table.t.t18 { font-size: 18.5px; } table.t.t18 th { font-size: 16.5px; } table.t.t18 td { padding: 8px 12px; }
+.up .card p, .up .card li { font-size: 19.5px; } .up .card h3 { font-size: 21px; } .up ul.b { font-size: 20.5px; } .up .small { font-size: 19.5px; }
+.hb-c small { display: block; }
+.stats .num { white-space: nowrap; }
+.fn { margin-top: auto; background: #F7F5EE; border: 1px solid var(--line); border-left: 4px solid #E0B44C; border-radius: 10px;
+      padding: 7px 14px 8px; gap: 2px 26px; font-size: 14px; line-height: 1.42; color: #4A5363; }
+.fn .fh { grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: #8A6416; letter-spacing: .04em; }
+.fn b { color: var(--ink); }
+.dark .fn { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.16); border-left-color: #E0B44C; color: #C9D3E6; }
+.dark .fn b { color: #fff; } .dark .fn .fh { color: #F0C870; }
+.cover .fn { position: absolute; left: 96px; right: 64px; bottom: 28px; }
+.end .fn { position: absolute; left: 72px; right: 72px; bottom: 62px; }
+.steps li + li { margin-top: 10px; }
+.card .steps { font-size: 17px; padding-left: 1.2em; } .card .steps li + li { margin-top: 6px; }
+.up .card .steps li { font-size: 18px; }
+table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10px; } table.t15 th { padding: 5px 10px; font-size: 14.5px; }
+</style>
+</head>
+<body>
+<div class="bar"><span>16:9 강의 자료. 슬라이드 글자를 눌러 바로 고칠 수 있습니다. 고친 뒤 "HTML로 저장"을 누르면 고친 판이 내려받아집니다. 발표 중 → ← 또는 화면 좌우를 눌러 넘기고, Esc로 끝냅니다.</span>
+<b id="pos"></b><button id="play0" type="button">처음부터 발표</button><button id="play" type="button">이 장부터 발표</button>
+<button id="save" type="button">HTML로 저장</button><button type="button" onclick="print()">인쇄 · PDF</button></div>
+<main id="deck">
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide dark cover">
+<p class="eb">LECTURE · 2026-12-06</p>
+<h1>KV 캐시를 1비트로</h1>
+<p class="sub">LLM이 대화를 기억하는 메모장(KV 캐시)을 16비트에서 1비트까지 줄이는 논문들을, 처음 보는 사람도 따라올 수 있게 정리했다</p>
+<div class="who"><p class="name">김임환 교수</p><p class="org">삼성전자 DS 교수실</p><p class="date">논문 조사 2026-12-04 · 기록 11.150</p></div>
+<div class="covsum">
+<div><b>질문</b>LLM의 KV 캐시를 1비트까지 줄여도 답이 멀쩡할까?</div>
+<div><b>방법</b>2024~2026년 논문 14편을 세 갈래(벡터 양자화, 부호 비트, 키·값 차등)로 나눠 읽는다.</div>
+<div><b>답</b>값을 하나씩 1비트로 줄이면 무너진다. 묶거나, 비추거나, 나누면 1비트 근처에서도 버틴다는 보고가 쌓이고 있다. 다만 "1비트"를 세는 법이 논문마다 다르다.</div>
+</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p>이 강의는 논문 <b>초록과 검색 요약</b>으로 만들었다. 숫자는 모두 저자가 보고한 값이고, 우리가 직접 재 본 것은 아니다.</p>
+<p>LLM을 처음 배운다면 3~9장의 기초만 읽어도 뒤의 논문 이야기가 보인다. 모르는 낱말은 각 장 아래 이 상자에 풀어 두었다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">00 · 순서</p>
+<h2>강의 순서</h2>
+<div class="toc">
+<div><b>01</b><p class="t">LLM은 어떻게 글을 쓰나</p><p class="d">한 토큰씩, 앞을 돌아보며 · Q, K, V</p></div>
+<div><b>02</b><p class="t">KV 캐시</p><p class="d">무엇이고, 얼마나 큰가</p></div>
+<div><b>03</b><p class="t">양자화 기초</p><p class="d">눈금을 줄이면 생기는 일, 1비트가 어려운 이유</p></div>
+<div><b>04</b><p class="t">"1비트"를 세는 법 · 지도</p><p class="d">숨은 비용, 세 갈래</p></div>
+<div><b>05</b><p class="t">갈래 1 · 벡터 양자화</p><p class="d">CQ, CommVQ, NSNQuant, 2026년 최신</p></div>
+<div><b>06</b><p class="t">갈래 2 · 부호 비트</p><p class="d">QJL, TurboQuant, H1B-KV, Self-Indexing</p></div>
+<div><b>07</b><p class="t">갈래 3 · 키와 값을 다르게</p><p class="d">AsymKV, Quantize What Counts, CalibQuant</p></div>
+<div><b>08</b><p class="t">정리와 과제</p><p class="d">비교표, 읽는 법, 작은 기기, 읽는 순서</p></div>
+</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p>01~04는 기초, 05~07은 논문, 08은 정리다. 뒤 묶음은 앞 묶음의 그림과 계산을 다시 쓴다.</p>
+<p>시간이 없으면 6장(크기 계산), 9장(비트 세는 법), 20장(비교표)만 보아도 큰 흐름은 잡힌다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">01 · LLM은 어떻게 글을 쓰나</p>
+<h2>LLM은 한 번에 한 토큰씩, 앞을 모두 돌아보며 쓴다</h2>
+<div class="flow"><span>입력<br><small>"오늘 날씨가"</small></span><i>→</i><span class="z">모델</span><i>→</i><span>다음 토큰<br><small>"참"</small></span><i>→</i><span>입력에 붙임<br><small>"오늘 날씨가 참"</small></span><i>→</i><span class="z">모델</span><i>→</i><span>다음 토큰<br><small>"좋다"</small></span><i>→</i><span>…</span></div>
+<div class="k2">
+<div class="card"><h3>비유: 받아쓰기하는 학생</h3><p>다음 낱말을 쓸 때마다 지금까지 쓴 문장을 <b>처음부터 다시 읽는</b> 학생이 있다. 문장이 길어질수록 한 낱말 쓰는 데 드는 시간이 늘어난다.</p></div>
+<div class="card hl"><h3>실제 모델</h3><p>새 토큰을 만들 때마다 <b>attention</b>이 앞의 모든 토큰을 돌아본다. 이 '돌아보기'에 쓰는 재료가 앞 토큰들의 <b>K(키)</b>와 <b>V(값)</b>다.</p></div>
+</div>
+<div class="banner">LLM의 답이 한 글자씩 화면에 나오는 이유가 이것이다. 토큰 하나를 만들 때마다 모델 전체를 한 번 돌린다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>토큰(token):</b> 모델이 읽는 글 조각. 한국어 한두 글자, 영어 낱말 하나나 반쪽쯤이다.</p>
+<p><b>자기회귀(autoregressive):</b> 방금 만든 출력을 다음 입력에 다시 넣는 방식.</p>
+<p><b>LLM:</b> Large Language Model, 큰 언어 모델. ChatGPT, LLaMA 같은 것.</p>
+<p><b>attention:</b> '앞의 어느 토큰을 얼마나 볼지' 정하는 계산. 다음 장에서 푼다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">01 · attention</p>
+<h2>attention = 앞 토큰 가운데 무엇을 볼지 고르기</h2>
+<div class="k3">
+<div class="card"><h3>Q · 질문 쪽지</h3><p>지금 쓰려는 토큰이 "나는 무엇이 필요하지?"를 적은 쪽지. 도서관에 들고 가는 질문이다.</p></div>
+<div class="card"><h3>K · 책등의 제목</h3><p>앞 토큰마다 붙은 "나는 이런 내용이야" 이름표. 질문과 제목이 잘 맞는 책을 고른다.</p></div>
+<div class="card"><h3>V · 책의 내용</h3><p>고른 책이 실제로 건네주는 정보. 잘 맞는 책일수록 많이 가져온다.</p></div>
+</div>
+<div class="formula" style="font-size:24px;padding:14px">점수 = Q · K &nbsp;→&nbsp; softmax로 비율 만들기 &nbsp;→&nbsp; 비율대로 V를 섞기 = 출력</div>
+<div class="banner">새 토큰의 Q는 매번 새로 만든다. 하지만 <b>앞 토큰의 K와 V는 한 번 만들면 바뀌지 않는다.</b> 그래서 적어 두었다가 다시 쓸 수 있다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>내적(Q · K):</b> 두 화살표가 같은 쪽을 가리킬수록 커지는 값. '얼마나 잘 맞나'의 점수다.</p>
+<p><b>softmax:</b> 점수들을 모두 더해 1이 되는 비율로 바꾸는 함수. 큰 점수는 더 크게 키운다.</p>
+<p><b>층과 헤드:</b> 실제 모델은 이 일을 층마다(예: 32층), 헤드마다(여러 '시선') 따로 한다.</p>
+<p>Q, K, V는 각 토큰 벡터에 서로 다른 행렬 셋을 곱해서 만든다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">02 · KV 캐시</p>
+<h2>KV 캐시 = 앞 토큰의 K와 V를 적어 둔 메모장</h2>
+<div class="k2">
+<div class="card"><h3>메모장이 없으면</h3><p>1000번째 토큰을 만들 때 앞 999개의 K·V를 처음부터 다시 계산한다. 글이 길어질수록 계산이 길이의 제곱으로 는다.</p></div>
+<div class="card hl"><h3>메모장이 있으면</h3><p>새 토큰 하나의 K·V만 계산해 <b>메모장 끝에 붙인다.</b> 계산은 크게 줄지만 메모장은 토큰마다 계속 길어진다.</p></div>
+</div>
+<div class="flow"><span>토큰 1<br><small>K₁ V₁</small></span><span>토큰 2<br><small>K₂ V₂</small></span><span>…</span><span>토큰 t<br><small>Kₜ Vₜ</small></span><i>←</i><span class="z">새 토큰 t+1<br><small>K·V 하나만 계산해 붙임</small></span><i>·</i><span>Q<sub>t+1</sub>로 메모장 전체를 읽음</span></div>
+<div class="banner">계산을 아끼는 대신 메모리를 쓴다. 대화가 길어지면 이 메모장이 <b>모델 자체보다 커진다.</b> 이 강의의 논문들은 모두 이 메모장을 줄이려는 것이다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>캐시(cache):</b> 다시 쓸 값을 가까이 적어 두는 곳.</p>
+<p><b>디코딩(decoding):</b> 답을 한 토큰씩 만들어 내는 단계. 토큰마다 KV 캐시 <b>전체</b>를 메모리에서 읽는다.</p>
+<p>그래서 KV 캐시를 줄이면 메모리도 아끼고, 읽는 시간도 줄어 답이 빨리 나온다.</p>
+<p><b>문맥(context):</b> 모델이 한 번에 돌아볼 수 있는 앞 토큰 전체. 길이를 '128K 문맥'처럼 말한다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide">
+<p class="eb">02 · 얼마나 큰가</p>
+<h2>LLaMA-3.1-8B: 토큰 하나에 128 KB, 128K 토큰이면 16 GB</h2>
+<div class="formula" style="font-size:22px">KV 바이트 = 2<span class="note">(K와 V)</span> × 층 수 × KV 헤드 수 × 헤드 크기 × 토큰 수 × 2바이트<span class="note">(FP16)</span></div>
+<table class="t t18">
+<tr><th>모델</th><th class="n">층</th><th class="n">KV 헤드</th><th class="n">헤드 크기</th><th class="n">토큰당</th><th class="n">8K 토큰</th><th class="n">128K 토큰</th></tr>
+<tr><td>LLaMA-2-7B</td><td class="n">32</td><td class="n">32</td><td class="n">128</td><td class="n">512 KB</td><td class="n">4 GB</td><td class="n">64 GB</td></tr>
+<tr class="hl"><td><b>LLaMA-3.1-8B</b></td><td class="n">32</td><td class="n">8</td><td class="n">128</td><td class="n">128 KB</td><td class="n">1 GB</td><td class="n"><b>16 GB</b></td></tr>
+<tr><td>LLaMA-3.2-1B</td><td class="n">16</td><td class="n">8</td><td class="n">64</td><td class="n">32 KB</td><td class="n">256 MB</td><td class="n">4 GB</td></tr>
+</table>
+<div class="banner">게임용 GPU RTX 4090의 메모리는 24 GB다. LLaMA-3.1-8B의 무게(FP16)만 약 16 GB라 남는 자리는 8 GB다. 128K 문맥의 KV(16 GB)는 들어가지 않는다. <b>1비트라면 1 GB로 들어간다.</b></div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p>층·헤드 값은 각 모델의 공개 설정(config.json)이고, 표의 크기는 위 식으로 <b>우리가 계산</b>했다(1 GB = 2³⁰바이트로 셈).</p>
+<p><b>GQA:</b> Q 헤드 여럿이 K·V 헤드 하나를 같이 쓰는 기법. LLaMA-3은 Q 헤드 32개가 KV 헤드 8개를 나눠 써서 LLaMA-2보다 KV가 4배 작다.</p>
+<p><b>무게(weights):</b> 모델이 학습한 숫자들. 8B = 80억 개 × 2바이트 ≈ 16 GB.</p>
+<p><b>FP16:</b> 숫자 하나를 16비트(2바이트)로 적는 실수 형식. KV 캐시의 보통 형식이다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">03 · 양자화 기초</p>
+<h2>양자화 = 자의 눈금 수를 줄이는 것</h2>
+<div class="k2">
+<div class="stack">
+<table class="t t18">
+<tr><th>비트</th><th class="n">눈금 수</th><th>느낌</th></tr>
+<tr><td>16비트 (FP16)</td><td class="n">65,536</td><td>밀리미터 자</td></tr>
+<tr><td>4비트</td><td class="n">16</td><td>센티미터 자</td></tr>
+<tr><td>2비트</td><td class="n">4</td><td>"작다 · 조금 작다 · 조금 크다 · 크다"</td></tr>
+<tr class="hl"><td><b>1비트</b></td><td class="n"><b>2</b></td><td>"기준보다 위냐 아래냐"</td></tr>
+</table>
+</div>
+<div class="card"><h3>가장 흔한 방법</h3><p>값 몇십 개를 한 묶음으로 잡고, 묶음의 가장 작은 값과 큰 값을 잰다. 그 사이를 2<sup>b</sup>칸으로 나누고, 각 값은 <b>가장 가까운 칸 번호</b>만 적는다.</p>
+<div class="formula" style="font-size:19px">번호 q = round((x − 최솟값) ÷ 간격) &nbsp; · &nbsp; 되살린 값 = 최솟값 + q × 간격</div></div>
+</div>
+<div class="banner">1비트면 칸이 둘뿐이다. 숫자 하나에 남는 정보가 거의 <b>'부호(+/−)'</b> 하나다. 16비트에서 1비트로 가면 메모리는 16분의 1이 된다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>비트(bit):</b> 0 아니면 1. b비트면 2<sup>b</sup>가지를 나타낸다(4비트 = 16가지).</p>
+<p><b>양자화(quantization):</b> 연속된 값을 정해진 몇 개의 값으로 반올림하는 것.</p>
+<p><b>꼬리표(메타데이터):</b> 묶음마다 함께 적어야 하는 최솟값과 간격. 묶음이 작을수록 이 꼬리표 비용이 커진다(9장).</p>
+<p>모델 무게의 양자화(블로그 '온디바이스 AI 강좌 03')와 같은 생각이다. 여기서는 그것을 KV 캐시에 쓴다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">03 · 1비트가 어려운 이유</p>
+<h2>눈금이 둘뿐이면 큰 값 몇 개가 전체를 망친다</h2>
+<div class="k3">
+<div class="card"><h3>① 튀는 채널</h3><p>키(K)에는 몇몇 채널만 유난히 큰 값을 가진다. 묶음에 큰 값이 하나라도 있으면 간격이 커져, 나머지 값이 모두 같은 칸에 몰린다.</p></div>
+<div class="card"><h3>② 오차가 쌓인다</h3><p>디코딩은 토큰마다 앞의 모든 K·V를 쓴다. 작은 오차도 긴 문맥에서는 계속 더해진다.</p></div>
+<div class="card"><h3>③ 점수가 민감하다</h3><p>softmax는 점수 차이를 크게 벌린다. K가 조금만 틀려도 '어디를 볼지'가 바뀔 수 있다.</p></div>
+</div>
+<div class="banner">CQ 논문의 표를 인용한 자료에 따르면, LLaMA-7B에서 값을 하나씩 2비트(INT2)로만 줄여도 perplexity가 <b>5.68에서 약 11,779</b>로 무너진다. 그래서 1비트 논문들은 모두 "값 하나씩"이 아닌 다른 길을 찾는다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>perplexity(혼란도):</b> 모델이 다음 토큰을 얼마나 헷갈리는지. 낮을수록 좋다. 5.7은 '약 6개 후보 중에서 고르는 정도'로 생각하면 된다.</p>
+<p><b>채널:</b> 벡터의 한 칸. 헤드 크기 128이면 채널이 128개다.</p>
+<p>위 수치(5.68, 11,779)는 2차 자료에서 옮겼고, 원문 표는 직접 확인하지 않았다.</p>
+<p>키를 채널별로, 값을 토큰별로 묶어야 한다는 관찰은 KIVI 같은 2비트 연구에서 먼저 나왔다(23장).</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide">
+<p class="eb">04 · "1비트"를 세는 법</p>
+<h2>"1비트"라는 말을 보면 무엇을 셌는지부터 본다</h2>
+<table class="t t18">
+<tr><th style="width:190px">숨은 비용</th><th>설명</th><th style="width:430px">예</th></tr>
+<tr><td><b>코드 번호</b></td><td>값 여럿이 번호 하나를 나눠 쓴다</td><td>CQ-8c8b: 채널 8개가 8비트 번호 하나 → 채널당 1비트</td></tr>
+<tr><td><b>묶음 꼬리표</b></td><td>토큰·묶음마다 붙는 스케일, 길이(노름)</td><td>TaSQ 부록 기준: NovaKV 키 1.375비트, 값 1.25비트</td></tr>
+<tr><td><b>FP16 창</b></td><td>최근 토큰 수십~수백 개는 압축하지 않고 둔다</td><td>CQ의 1비트 결과도 최근 토큰 창을 함께 둔다</td></tr>
+<tr><td><b>코드북</b></td><td>대표값을 모은 표. 보통 층마다 하나를 같이 쓴다</td><td>문맥이 길수록 차지하는 몫이 작아진다</td></tr>
+<tr><td><b>층마다 다른 비트</b></td><td>일부 층만 1비트로 둔다</td><td>AsymKV: 층의 75%까지 1비트</td></tr>
+</table>
+<div class="banner">비교할 때는 <b>원소당 실제 비트</b>와 <b>FP16 창</b>을 같은 기준으로 다시 센다. 같은 '1비트'도 1.0~1.4비트로 갈린다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>원소(element):</b> 벡터의 숫자 하나. '원소당 비트'는 모든 비용을 숫자 개수로 나눈 값이다.</p>
+<p><b>CQ-8c8b:</b> c는 묶은 채널 수, b는 번호의 비트 수. 8비트 ÷ 8채널 = 채널당 1비트.</p>
+<p><b>노름(norm):</b> 벡터의 길이. 방향만 양자화하는 방법은 길이를 따로 적는다.</p>
+<p>짧은 시험에서는 FP16 창이 문맥의 대부분일 수 있다. 그러면 '1비트' 결과가 실제보다 좋아 보인다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">04 · 지도</p>
+<h2>1비트 논문은 세 갈래로 나뉜다</h2>
+<div class="k3">
+<div class="card hl"><h3>갈래 1 · 벡터 양자화(VQ)</h3><p>값 여럿을 묶어 <b>대표 벡터 번호 하나</b>로 적는다.</p><p class="cap">CQ → CommVQ → NSNQuant → AnTKV · GSRQ · TaSQ</p></div>
+<div class="card"><h3>갈래 2 · 부호 비트</h3><p>무작위 방향에 비춰 보고 <b>+ / − 만</b> 적는다.</p><p class="cap">QJL → TurboQuant → H1B-KV · Self-Indexing</p></div>
+<div class="card"><h3>갈래 3 · 키와 값을 다르게</h3><p>키에는 비트를 <b>더</b>, 값에는 <b>덜</b> 준다.</p><p class="cap">AsymKV · Quantize What Counts · CalibQuant</p></div>
+</div>
+<div class="flow"><span>2024-05<br><small>CQ</small></span><i>→</i><span>2024-06<br><small>QJL</small></span><i>→</i><span>2024-10<br><small>AsymKV</small></span><i>→</i><span>2025-02<br><small>CalibQuant · QWC</small></span><i>→</i><span>2025-04<br><small>TurboQuant</small></span><i>→</i><span>2025-05<br><small>NSNQuant</small></span><i>→</i><span>2025-06<br><small>CommVQ · AnTKV</small></span><i>→</i><span>2025-10<br><small>H1B-KV</small></span><i>→</i><span>2026-03<br><small>Self-Indexing</small></span><i>→</i><span class="z">2026-07<br><small>GSRQ</small></span><i>→</i><span class="z">2026-10<br><small>TaSQ</small></span></div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>arXiv 번호:</b> 앞 네 자리가 처음 올린 연·월이다(2405 = 2024년 5월). 위 시간표는 이 번호로 만들었다.</p>
+<p><b>학회:</b> NeurIPS, ICML, ICLR은 머신러닝의 최상위 학회다. 학회 표시가 없는 논문은 이번 검색에서 학회를 확인하지 못했다.</p>
+<p>갈래는 이 강의에서 나눈 것이다. 실제 논문은 둘을 섞기도 한다(TurboQuant = 보통 양자화 + 부호 비트).</p>
+<p><b>QWC:</b> Quantize What Counts의 줄임(이 강의에서만 쓴 이름).</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">05 · 갈래 1 · 벡터 양자화</p>
+<h2>벡터 양자화 = 크레파스 상자에서 가장 가까운 색 번호 적기</h2>
+<div class="k2 w46 grow">
+<div class="stack">
+<div class="card"><h3>비유</h3><p>사진의 점 하나는 1,600만 색 중 하나다. 256색 크레파스 상자를 정해 두면, 점마다 <b>가장 가까운 크레파스 번호</b>(8비트)만 적으면 된다.</p></div>
+<div class="card hl"><h3>KV에서는</h3><p>채널 8개를 한 묶음(8차원 점)으로 보고, 대표 벡터 256개 중 가장 가까운 번호를 적는다. 8비트 ÷ 8채널 = <b>채널당 1비트.</b></p></div>
+</div>
+<div class="stack">
+<svg class="dg" viewBox="0 0 580 300" role="img" aria-label="채널 두 개의 데이터 점에 대한 값마다 1비트 양자화와 묶어서 2비트 벡터 양자화의 대표점 비교">
+<g transform="translate(10,10)"><rect width="260" height="260" rx="10" fill="#fff" stroke="#D8D7CF"/>
+<g fill="#9CC2EE"><circle cx="113" cy="157" r="4"/><circle cx="84" cy="191" r="4"/><circle cx="133" cy="124" r="4"/><circle cx="133" cy="131" r="4"/><circle cx="70" cy="185" r="4"/><circle cx="80" cy="182" r="4"/><circle cx="122" cy="141" r="4"/><circle cx="93" cy="162" r="4"/><circle cx="154" cy="122" r="4"/><circle cx="114" cy="140" r="4"/><circle cx="201" cy="83" r="4"/><circle cx="107" cy="160" r="4"/><circle cx="90" cy="178" r="4"/><circle cx="173" cy="94" r="4"/><circle cx="82" cy="162" r="4"/><circle cx="110" cy="141" r="4"/><circle cx="138" cy="126" r="4"/><circle cx="94" cy="167" r="4"/><circle cx="147" cy="103" r="4"/><circle cx="143" cy="122" r="4"/><circle cx="121" cy="132" r="4"/><circle cx="166" cy="116" r="4"/><circle cx="91" cy="155" r="4"/><circle cx="173" cy="80" r="4"/><circle cx="154" cy="97" r="4"/><circle cx="100" cy="195" r="4"/><circle cx="120" cy="140" r="4"/><circle cx="125" cy="128" r="4"/><circle cx="67" cy="182" r="4"/><circle cx="130" cy="111" r="4"/><circle cx="173" cy="79" r="4"/><circle cx="151" cy="127" r="4"/><circle cx="128" cy="108" r="4"/><circle cx="189" cy="78" r="4"/><circle cx="126" cy="132" r="4"/><circle cx="153" cy="103" r="4"/></g>
+<line x1="130" y1="12" x2="130" y2="248" stroke="#9AA3B2" stroke-dasharray="4 4"/><line x1="12" y1="130" x2="248" y2="130" stroke="#9AA3B2" stroke-dasharray="4 4"/>
+<g fill="#eb6834" stroke="#fff" stroke-width="2"><rect x="93" y="93" width="16" height="16"/><rect x="151" y="93" width="16" height="16"/><rect x="93" y="151" width="16" height="16"/><rect x="151" y="151" width="16" height="16"/></g>
+</g>
+<g transform="translate(310,10)"><rect width="260" height="260" rx="10" fill="#fff" stroke="#D8D7CF"/>
+<g fill="#9CC2EE"><circle cx="113" cy="157" r="4"/><circle cx="84" cy="191" r="4"/><circle cx="133" cy="124" r="4"/><circle cx="133" cy="131" r="4"/><circle cx="70" cy="185" r="4"/><circle cx="80" cy="182" r="4"/><circle cx="122" cy="141" r="4"/><circle cx="93" cy="162" r="4"/><circle cx="154" cy="122" r="4"/><circle cx="114" cy="140" r="4"/><circle cx="201" cy="83" r="4"/><circle cx="107" cy="160" r="4"/><circle cx="90" cy="178" r="4"/><circle cx="173" cy="94" r="4"/><circle cx="82" cy="162" r="4"/><circle cx="110" cy="141" r="4"/><circle cx="138" cy="126" r="4"/><circle cx="94" cy="167" r="4"/><circle cx="147" cy="103" r="4"/><circle cx="143" cy="122" r="4"/><circle cx="121" cy="132" r="4"/><circle cx="166" cy="116" r="4"/><circle cx="91" cy="155" r="4"/><circle cx="173" cy="80" r="4"/><circle cx="154" cy="97" r="4"/><circle cx="100" cy="195" r="4"/><circle cx="120" cy="140" r="4"/><circle cx="125" cy="128" r="4"/><circle cx="67" cy="182" r="4"/><circle cx="130" cy="111" r="4"/><circle cx="173" cy="79" r="4"/><circle cx="151" cy="127" r="4"/><circle cx="128" cy="108" r="4"/><circle cx="189" cy="78" r="4"/><circle cx="126" cy="132" r="4"/><circle cx="153" cy="103" r="4"/></g>
+<g fill="#2a78d6" stroke="#fff" stroke-width="2"><circle cx="83" cy="177" r="9"/><circle cx="114" cy="146" r="9"/><circle cx="146" cy="114" r="9"/><circle cx="177" cy="83" r="9"/></g>
+</g>
+<text x="140" y="294" text-anchor="middle" font-size="16" fill="#3D4757">값마다 1비트: 대표점 4개 (주황)</text>
+<text x="440" y="294" text-anchor="middle" font-size="16" fill="#3D4757">2채널 묶어 2비트: 대표점 4개 (파랑)</text>
+</svg>
+<p class="cap">같은 대표점 4개: 왼쪽은 둘이 빈 곳에, 오른쪽은 모두 데이터 위에 있다.</p>
+</div>
+</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>대표 벡터(centroid):</b> 비슷한 점들의 한가운데. 보통 k-means로 찾는다.</p>
+<p><b>왜 이득인가:</b> 채널끼리 함께 움직이면(그림의 대각선), 묶어서 보아야 대표점을 낭비하지 않는다.</p>
+<p><b>대가:</b> 가장 가까운 번호를 찾는 계산이 들고, 코드북을 미리 학습해야 할 수 있다.</p>
+<p>그림의 점은 설명을 위해 만든 가짜 데이터다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">05 · CQ · NeurIPS 2024</p>
+<h2>CQ: 채널을 묶으면 1비트가 된다</h2>
+<div class="k2 w64">
+<ul class="b">
+<li><b>누가:</b> Rice 대학(Tianyi Zhang, Jonah Yi, Zhaozhuo Xu, Anshumali Shrivastava). 제목 "KV Cache is 1 Bit Per Channel"</li>
+<li><b>관찰:</b> 한 토큰 안의 채널들은 서로 관련이 있다. 따로따로 양자화하면 정보를 낭비한다</li>
+<li><b>방법:</b> 채널 c개를 묶어 b비트 번호 하나로 적는다(CQ-<i>c</i>c<i>b</i>b)</li>
+<li><b>결과(저자 보고):</b> FP16 대비 처리량 1.4~3.5배, 1비트까지 품질을 '적당히' 유지</li>
+</ul>
+<div class="stack">
+<table class="t t18">
+<tr><th>설정</th><th class="n">채널당 비트</th></tr>
+<tr><td>CQ-4c8b</td><td class="n">2</td></tr>
+<tr class="hl"><td><b>CQ-8c8b</b></td><td class="n"><b>1</b></td></tr>
+<tr><td>비교: KVQuant-1b-1%</td><td class="n">1.32~1.35</td></tr>
+</table>
+<p class="cap">CQ-8c8b가 더 적은 비트로 KVQuant 1비트판보다 품질이 좋다고 보고한다.</p>
+</div>
+</div>
+<div class="banner">1비트 결과는 <b>최근 토큰을 FP16으로 남기는 창</b>과 <b>묶는 채널 수</b>에 따라 달라진다. 제목의 "1비트"는 가장 좋은 설정의 이야기다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>처리량(throughput):</b> 1초에 만들 수 있는 토큰 수. 메모리를 덜 읽으니 빨라진다.</p>
+<p><b>KVQuant:</b> 같은 해 NeurIPS의 다른 KV 양자화 논문. 튀는 값 1%를 따로 저장한다(원문은 이번에 열지 않음).</p>
+<p>후속 NSNQuant는 CQ가 학습 때 못 본 종류의 글에서 크게 나빠진다고 지적한다(14장).</p>
+<p>이 갈래의 출발점이라, 뒤 논문들이 모두 CQ와 비교한다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">05 · CommVQ · ICML 2025</p>
+<h2>CommVQ(Apple): 위치 회전(RoPE)과 싸우지 않는 코드북</h2>
+<div class="k2 w64">
+<ul class="b">
+<li><b>문제:</b> 요즘 모델은 K에 '몇 번째 토큰인지'를 회전(RoPE)으로 섞는다. 압축한 K를 쓰려면 풀고 → 돌리고 → 곱해야 해서 느리다</li>
+<li><b>방법:</b> 토큰의 K·V 벡터 전체를 한 단위로 더하기식(additive) 양자화한다. 코드북을 <b>RoPE 회전과 순서를 바꿔도 같은</b> 모양으로 EM으로 학습해, 풀기를 attention 계산 안에 접어 넣는다</li>
+<li><b>결과(저자 보고):</b> 2비트로 FP16보다 87.5% 줄이고, 1비트에서도 정확도 손실이 작다. LLaMA-3.1 8B를 128K 문맥으로 RTX 4090 한 장에서 돌린다</li>
+</ul>
+<div class="card hl"><h3>6장 계산으로 따져 보기</h3>
+<p>FP16: 무게 16 GB + KV 16 GB = 32 GB &gt; 24 GB <b>✗</b></p>
+<p>1비트: 무게 16 GB + KV 1 GB = 17 GB &lt; 24 GB <b>✓</b></p>
+<p class="cap">코드북과 중간 계산 메모리는 넣지 않은 어림이다.</p></div>
+</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>RoPE(회전 위치 인코딩):</b> 토큰 위치마다 벡터를 조금씩 돌려 '몇 번째인지' 알려 주는 방법.</p>
+<p><b>교환 가능(commutative):</b> 순서를 바꿔도 결과가 같다는 뜻. '압축 → 회전'과 '회전 → 압축'이 같으면 풀지 않고 바로 계산할 수 있다.</p>
+<p><b>EM 알고리즘:</b> '각 점을 대표에 배정'과 '대표를 다시 계산'을 번갈아 하는 학습법. k-means도 그 한 예다.</p>
+<p>오른쪽 상자는 강의에서 한 계산이고, 논문의 메모리 측정값이 아니다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">05 · NSNQuant · NeurIPS 2025</p>
+<h2>NSNQuant(서울대): 보정 데이터 없이 코드북 하나로</h2>
+<div class="flow"><span>토큰 벡터</span><i>→</i><span class="z">정규화<br><small>N</small></span><i>→</i><span class="z">채널 평균 빼기<br><small>S</small></span><i>→</i><span class="z">정규화<br><small>N</small></span><i>→</i><span class="z">Hadamard 회전</span><i>→</i><span>표준 정규분포 모양</span><i>→</i><span>공용 코드북 하나로 VQ</span></div>
+<div class="k2">
+<div class="card"><h3>왜 필요한가</h3><p>CQ처럼 데이터로 코드북을 학습하면, 학습에 쓴 글과 <b>다른 종류의 글</b>에서 크게 나빠질 수 있다.</p></div>
+<div class="card hl"><h3>생각</h3><p>데이터를 먼저 늘 같은 모양(표준 정규분포)으로 펴 주면, 모양이 같으니 <b>코드북 하나를 어디서나 다시 쓸 수 있다.</b></p></div>
+</div>
+<div class="banner">결과(저자 보고): 1비트와 2비트 모두에서 기존 방법보다 좋고, FP16 대비 처리량 최대 3배. 저자 Donghyun Son, Euntae Choi, Sungjoo Yoo.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>보정(calibration) 데이터:</b> 코드북이나 스케일을 맞추려고 미리 넣어 보는 예제 글.</p>
+<p><b>OOD(out-of-distribution):</b> 학습 때 못 본 종류의 데이터.</p>
+<p><b>Hadamard 변환:</b> +1과 −1로만 된 행렬로 벡터를 섞는 빠른 회전. 튀는 값을 여러 칸에 고르게 퍼뜨린다.</p>
+<p><b>표준 정규분포:</b> 평균 0, 폭 1인 종 모양 분포.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">05 · 2025~2026년 최신</p>
+<h2>1비트 아래로, 그리고 1비트에서 긴 추론까지</h2>
+<div class="k3">
+<div class="card"><h3>AnTKV · 2025-06</h3><p>기준점 구실을 하는 토큰(anchor)을 찾아 정밀하게 남기고, 나머지는 1비트 미만 VQ로 줄인다. "모든 토큰이 똑같이 중요하지는 않다."</p></div>
+<div class="card"><h3>GSRQ · ICML 2026</h3><p>크기(gain)와 방향(shape)을 나누고, 남은 오차를 코드북 여러 개로 겹쳐 양자화한다. 1비트 아래까지. LLaMA-3-8B 1비트 LongBench 평균 <b>11.34(VQLLM) → 33.54</b>.</p></div>
+<div class="card hl"><h3>TaSQ · 2026-10</h3><p>기존 VQ가 1비트에서 크게 무너지는 문제를 <b>양자화 공간을 맞춤 재단</b>해 푼다. 일반 문제, 긴 CoT 추론, 긴 문맥 검색에서 CQ·NSNQuant·NovaKV보다 좋다고 보고(서울대·Stanford).</p></div>
+</div>
+<div class="banner">시험이 어려워지고 있다: "1비트에서 perplexity 유지" → "1비트에서 <b>긴 문맥 검색과 긴 추론</b>까지 유지".</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>잔차(residual):</b> 첫 근사에서 남은 오차. 그 오차를 다시 근사해 겹치면 더 정확해진다.</p>
+<p><b>LongBench:</b> 긴 문서 여러 종류로 만든 시험 모음. 점수가 높을수록 좋다.</p>
+<p><b>CoT(chain of thought):</b> 답하기 전에 생각을 길게 써 내려가는 추론. 생각이 길수록 KV 캐시가 커진다.</p>
+<p>TaSQ는 NSNQuant와 같은 연구실(Sungjoo Yoo)의 후속이다. 방법의 세부는 이번에 본문을 읽지 못했다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">06 · 갈래 2 · 부호 비트</p>
+<h2>부호 비트 = 여러 방향에 비춰 보고 "어느 쪽"인지만 적기</h2>
+<div class="k2 w46 grow">
+<div class="stack">
+<svg class="dg" viewBox="0 0 400 300" role="img" aria-label="두 벡터 a와 b, 그리고 원점을 지나는 무작위 직선 세 개. 한 직선만 두 벡터 사이를 지나간다">
+<circle cx="200" cy="150" r="110" fill="#fff" stroke="#D8D7CF"/>
+<path d="M200 150 L237.6 136.3 A40 40 0 0 0 216.9 113.7 Z" fill="#E6EFFA"/>
+<line x1="77.8" y1="105.5" x2="322.2" y2="194.5" stroke="#9AA3B2" stroke-width="2" stroke-dasharray="6 5"/>
+<line x1="155.5" y1="27.8" x2="244.5" y2="272.2" stroke="#9AA3B2" stroke-width="2" stroke-dasharray="6 5"/>
+<line x1="299.6" y1="66.4" x2="100.4" y2="233.6" stroke="#eb6834" stroke-width="3" stroke-dasharray="6 5"/>
+<line x1="200" y1="150" x2="303.4" y2="112.4" stroke="#14213D" stroke-width="3.5"/>
+<line x1="200" y1="150" x2="246.5" y2="50.3" stroke="#2a78d6" stroke-width="3.5"/>
+<circle cx="303.4" cy="112.4" r="5" fill="#14213D"/><circle cx="246.5" cy="50.3" r="5" fill="#2a78d6"/>
+<text x="312" y="110" font-size="20" font-weight="700" fill="#14213D">a</text>
+<text x="252" y="44" font-size="20" font-weight="700" fill="#2a78d6">b</text>
+<text x="244" y="132" font-size="17" fill="#3D4757">θ</text>
+<text x="20" y="290" font-size="15" fill="#5F6878">주황 직선만 a와 b를 가른다 → 그 방향의 비트만 다르다</text>
+</svg>
+</div>
+<div class="stack">
+<div class="card"><h3>방법</h3><p>키 벡터를 무작위 방향 m개에 비춰(내적) 결과가 +면 1, −면 0으로 적는다. 길이 m의 <b>비트 지문</b>이 된다.</p></div>
+<div class="card hl"><h3>왜 되나</h3><p>무작위 직선이 두 화살표 사이를 지날 확률은 θ ÷ 180°다. 그래서 <b>두 지문에서 다른 비트의 비율 × 180° ≈ 두 벡터의 각도.</b> 지문만으로 Q와 K가 얼마나 같은 쪽인지 어림할 수 있다.</p></div>
+<p class="cap">장점: 묶음마다 최솟값·간격 같은 꼬리표가 필요 없다.</p>
+</div>
+</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>무작위 투영(random projection):</b> 무작위 방향으로 손전등을 비춰 그림자가 어느 쪽에 생기는지 보는 것.</p>
+<p><b>JL 보조정리(Johnson–Lindenstrauss):</b> 무작위 투영을 해도 점들 사이 거리가 대체로 유지된다는 수학 결과. QJL의 'JL'이 이것이다.</p>
+<p>"다른 비트 비율 × 180° ≈ 각도" 성질은 SimHash라는 오래된 검색 기법과 같은 원리다.</p>
+<p>m을 늘릴수록 어림이 정확해지지만 비트도 는다(24장 과제 2).</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">06 · QJL → TurboQuant</p>
+<h2>부호 비트 하나를 '오차 보정'에 쓴다</h2>
+<div class="k2">
+<div class="card"><h3>QJL · 2024-06</h3><p>JL 무작위 투영 뒤 <b>부호 비트만</b> 저장한다. 스케일·영점 꼬리표가 없어 추가 비용이 없다. KV 캐시를 3비트로 줄여 메모리를 5배 넘게 아끼면서 정확도를 지켰다고 보고.</p></div>
+<div class="card hl"><h3>TurboQuant · ICLR 2026 (Google)</h3><p>① PolarQuant: 무작위 회전 뒤 극좌표로 바꿔 (b−1)비트로 양자화. ② 남은 오차에 <b>1비트 QJL</b>을 더해 내적 어림의 치우침을 없앤다. 채널당 3.5비트에서 품질 차이 없음, 2.5비트에서 조금 나빠짐(저자 보고).</p></div>
+</div>
+<div class="banner">반론도 있다. 커뮤니티 구현 TurboQuant+는 QJL 단계가 흔들림(분산)을 키워 attention에 잡음을 만든다며 실제 서비스에서는 빼라고 권한다. ICML 2026의 "QJL is 1-bit Compressive Sensing"은 QJL을 1비트 압축 센싱과 같은 문제로 놓고 분석한다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>치우침(bias)이 없다:</b> 여러 번 어림하면 평균이 참값에 맞는다는 뜻. 대신 한 번 한 번의 흔들림(분산)은 남는다. 반론이 바로 이 흔들림 이야기다.</p>
+<p><b>극좌표:</b> (x, y) 대신 (길이, 각도)로 나타내는 방법.</p>
+<p><b>압축 센싱:</b> 적은 측정으로 원래 신호를 되찾는 수학 분야.</p>
+<p>TurboQuant는 '1비트 KV'가 아니라 2.5~3.5비트 방법이다. 1비트 부호를 부품으로 쓴다는 점에서 이 갈래에 넣었다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">06 · H1B-KV · Self-Indexing</p>
+<h2>키는 1비트 지문으로: 지문으로 '어디를 볼지'까지 고른다</h2>
+<div class="k3">
+<div class="card"><h3>H1B-KV · 2025-10</h3><p>키마다 1비트 지문(무작위 투영의 부호), 값은 4비트. 7B 모델 8K 문맥을 <b>60 MB 아래</b> 캐시로(70배 절감, 저자 보고).</p></div>
+<div class="card"><h3>Self-Indexing KVCache · 2026-03</h3><p>부호 기반 1비트 VQ 번호를 <b>압축</b>과 '어느 토큰을 볼지' 고르는 <b>색인(top-k)</b>에 같이 쓴다. KV 메모리 최대 5배 절감, FlashAttention v2보다 끝단 지연 2배 빠름(저자 보고).</p></div>
+<div class="card hl"><h3>숫자를 직접 따져 보기</h3><p>6장 식으로 LLaMA-2-7B 8K의 FP16 KV는 4 GB다. 값만 4비트로 해도 512 MB이고, KV 헤드 8개인 7B라도 128 MB다. 60 MB가 되려면 토큰을 고르거나 다른 것을 셌을 것이다. <b>본문에서 확인할 것.</b></p></div>
+</div>
+<div class="banner">이 갈래의 흐름: 1비트 지문은 정확한 점수를 내기보다 <b>"볼 만한 토큰을 빨리 고르는"</b> 데 잘 맞는다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>희소 attention(sparse):</b> 앞 토큰을 다 보지 않고 점수가 높을 것 같은 몇 개만 보는 방법.</p>
+<p><b>top-k:</b> 점수 상위 k개.</p>
+<p><b>FlashAttention:</b> attention을 GPU 메모리 왕복을 줄여 빠르게 계산하는 표준 구현.</p>
+<p>논문의 숫자를 간단한 식으로 다시 계산해 보는 습관이 가장 좋은 읽기 연습이다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">07 · 갈래 3 · 키와 값을 다르게</p>
+<h2>키에는 비트를 더, 값에는 덜</h2>
+<div class="k2">
+<div class="stack">
+<div class="card hl"><h3>왜 다르게 주나</h3><p><b>키(K)</b>는 '어디를 볼지'를 정한다. softmax가 작은 오차를 크게 키운다. <b>값(V)</b>은 비율대로 섞여 평균이 되므로 오차가 서로 상쇄된다.</p></div>
+<div class="card"><h3>비유</h3><p>택배 <b>주소</b>가 한 글자 틀리면 다른 집에 간다. 상자 속 <b>물건</b>이 조금 흐려져도 대충 알아본다.</p></div>
+</div>
+<table class="t">
+<tr><th style="width:190px">논문</th><th>내용(저자 보고)</th></tr>
+<tr><td><b>AsymKV</b><br><span class="note">2024-10 · Alibaba</span></td><td>키와 값의 비트를 다르게 둔다. 디코더 층의 75%까지 1비트로 해도 FP 모델과 비슷하다</td></tr>
+<tr><td><b>Quantize What Counts</b><br><span class="note">2025-02</span></td><td>제목 그대로 "키에는 더, 값에는 덜"</td></tr>
+<tr><td><b>CalibQuant</b><br><span class="note">2025-02</span></td><td>글과 그림을 함께 읽는 모델의 <b>그림 토큰</b> KV를 1비트로. 후처리 스케일링과 보정 단계를 더한다</td></tr>
+</table>
+</div>
+<div class="banner">반대 선택도 있다(H1B-KV: 키 1비트, 값 4비트). 키를 <b>무엇에 쓰는지</b>에 따라 답이 달라진다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>멀티모달 LLM:</b> 글과 그림을 함께 읽는 모델. 그림 한 장이 토큰 수백~수천 개가 되어 KV 캐시가 특히 크다.</p>
+<p><b>디코더 층:</b> LLM을 이루는 같은 모양의 층. 7B 모델은 32층이다.</p>
+<p>주소·물건 비유는 이해를 돕기 위한 것이다. 어느 쪽이 더 민감한지는 모델과 층마다 다르다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide">
+<p class="eb">08 · 한눈에 보기</p>
+<h2>논문 14편 비교</h2>
+<table class="t t15">
+<tr><th style="width:200px">논문</th><th>시기 · 학회</th><th>갈래</th><th>1비트 관련 주장(저자 보고)</th><th>볼 점</th></tr>
+<tr><td><b>CQ</b></td><td>2024-05 · NeurIPS 2024</td><td>VQ</td><td>채널 8개를 묶어 채널당 1비트</td><td>최근 토큰 FP16 창</td></tr>
+<tr><td><b>QJL</b></td><td>2024-06</td><td>부호</td><td>꼬리표 없음, 3비트로 5배 넘게</td><td>부호 비트의 기초</td></tr>
+<tr><td><b>AsymKV</b></td><td>2024-10</td><td>차등</td><td>층의 75%까지 1비트</td><td>층마다 비트가 다름</td></tr>
+<tr><td><b>CalibQuant</b></td><td>2025-02</td><td>차등 · 멀티모달</td><td>그림 토큰 KV 1비트</td><td>멀티모달 전용</td></tr>
+<tr><td><b>Quantize What Counts</b></td><td>2025-02</td><td>차등</td><td>키에 더, 값에 덜</td><td></td></tr>
+<tr><td><b>TurboQuant</b></td><td>2025-04 · ICLR 2026</td><td>보통 + 부호</td><td>잔차에 1비트 QJL, 3.5비트에서 손실 없음</td><td>QJL 잡음 반론</td></tr>
+<tr><td><b>NSNQuant</b></td><td>2025-05 · NeurIPS 2025</td><td>VQ</td><td>보정 데이터 없이 1·2비트</td><td>OOD에 강함</td></tr>
+<tr><td><b>CommVQ</b></td><td>2025-06 · ICML 2025</td><td>VQ</td><td>1비트, 8B 128K를 4090 한 장</td><td>코드북 학습(EM)</td></tr>
+<tr><td><b>AnTKV</b></td><td>2025-06</td><td>VQ</td><td>1비트 미만</td><td>기준 토큰은 정밀</td></tr>
+<tr><td><b>H1B-KV</b></td><td>2025-10</td><td>부호</td><td>키 1비트 + 값 4비트, 70배</td><td>60 MB 계산 확인 필요</td></tr>
+<tr><td><b>Self-Indexing</b></td><td>2026-03</td><td>부호 VQ</td><td>압축 + top-k 색인, 메모리 5배</td><td>희소 attention</td></tr>
+<tr><td><b>GSRQ</b></td><td>2026-07 · ICML 2026</td><td>VQ</td><td>1비트 미만, LongBench 33.54</td><td></td></tr>
+<tr><td><b>TaSQ</b></td><td>2026-10</td><td>VQ</td><td>1비트에서 긴 추론·검색 유지</td><td>비트 세는 기준이 엄격</td></tr>
+<tr><td><b>QJL = 1비트 압축 센싱</b></td><td>ICML 2026</td><td>부호(이론)</td><td>QJL을 압축 센싱으로 분석</td><td>분석 논문</td></tr>
+</table>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p>'주장'은 저자 보고 값이다. 시험과 모델이 달라 줄끼리 바로 비교할 수 없다.</p>
+<p>'볼 점'이 빈 칸이면 이번 조사에서 주의점을 못 찾았다는 뜻일 뿐이다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">08 · 읽는 법</p>
+<h2>1비트 논문을 읽을 때 확인할 여섯 가지</h2>
+<ol class="steps" style="font-size:20px">
+<li><b>비트를 어떻게 셌나:</b> 코드 번호 + 꼬리표 + 코드북 + FP16 창을 모두 넣은 '원소당 비트'인가?</li>
+<li><b>최근 토큰 창:</b> 몇 개를 FP16으로 남겼나? 짧은 시험에서는 창이 문맥의 대부분일 수 있다</li>
+<li><b>시험 종류:</b> perplexity뿐인가, LongBench·바늘 찾기·긴 추론까지인가?</li>
+<li><b>모델:</b> GQA 모델(LLaMA-3)인가, 예전 모델(LLaMA-2)인가? KV 헤드 수가 크기와 난이도를 바꾼다</li>
+<li><b>속도:</b> 실제 GPU 커널로 잰 시간인가, 메모리 크기만인가? 풀기(dequantize) 비용을 넣었나?</li>
+<li><b>보정:</b> 코드북·스케일을 학습한 데이터와 시험 데이터가 다른가(OOD)?</li>
+</ol>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>바늘 찾기(needle in a haystack):</b> 긴 글 속에 숨긴 한 문장을 찾아 답하게 하는 시험. 압축이 정보를 지웠는지 잘 드러난다.</p>
+<p><b>커널:</b> GPU에서 실제로 도는 작은 프로그램.</p>
+<p><b>풀기(dequantize):</b> 번호를 다시 숫자로 되돌리는 일. 이 비용이 크면 메모리를 아껴도 느려진다.</p>
+<p>여섯 가지는 9장의 '숨은 비용'을 질문으로 바꾼 것이다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">08 · 작은 기기에서는</p>
+<h2>작은 기기일수록 KV 캐시를 줄인 효과가 크다</h2>
+<div class="k3 stats sm">
+<div><p class="num">1 GB</p><p class="lbl">LLaMA-3.2-1B, 32K 토큰 문맥의 KV (FP16)</p></div>
+<div><p class="num o">256 MB</p><p class="lbl">같은 KV를 4비트로</p></div>
+<div><p class="num">64 MB</p><p class="lbl">같은 KV를 1비트로</p></div>
+</div>
+<div class="k3">
+<div class="card"><h3>메모리</h3><p>휴대폰·보드의 RAM은 전부 합쳐 몇 GB다. 1B 모델의 무게를 4비트로 줄이면 약 0.6 GB라, <b>KV 캐시가 더 큰 몫</b>이 된다.</p></div>
+<div class="card hl"><h3>대역폭</h3><p>토큰마다 KV 전체를 읽는다. 제8강에서 잰 E850 칩 전체 읽기 14.9 GB/s로 나누면 1 GB는 <b>약 67 ms</b>, 64 MB는 <b>약 4.3 ms</b>다.</p></div>
+<div class="card"><h3>계산</h3><p>대신 풀기와 코드북 찾기에 계산이 든다. 작은 코어(A55)에서는 이 비용이 커서 <b>반드시 재 봐야</b> 한다.</p></div>
+</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p><b>대역폭:</b> 1초에 메모리에서 읽어 올 수 있는 양.</p>
+<p>위 숫자는 모두 계산이다. 14.9 GB/s는 제8강에서 E850 보드로 잰 값이지만, E850에서 LLM을 돌려 잰 것은 아니다. 무게를 읽는 시간도 넣지 않았다.</p>
+<p>LLaMA-3.2-1B: 16층, KV 헤드 8개, 헤드 크기 64 → 토큰당 32 KB × 32,768토큰 = 1 GB.</p>
+<p><b>온디바이스:</b> 서버가 아니라 기기 안에서 AI를 돌리는 것.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">08 · 읽는 순서</p>
+<h2>이 순서로 읽으면 덜 막힌다</h2>
+<div class="k3">
+<div class="card hl"><h3>VQ 길</h3><ol class="steps"><li>CQ: 왜 묶나</li><li>CommVQ: RoPE와 함께</li><li>NSNQuant: 보정 없이</li><li>TaSQ · GSRQ: 1비트에서 어려운 시험</li></ol></div>
+<div class="card"><h3>부호 비트 길</h3><ol class="steps"><li>QJL: 부호 비트의 기초</li><li>TurboQuant: 잔차 보정</li><li>H1B-KV · Self-Indexing: 지문으로 고르기</li></ol></div>
+<div class="card"><h3>먼저 보면 좋은 배경</h3><ul class="steps"><li><b>KIVI:</b> 키는 채널별, 값은 토큰별로 묶는 2비트</li><li><b>KVQuant:</b> 튀는 값을 따로 저장</li></ul><p class="cap">이번 검색에서 원문은 열지 않았다.</p></div>
+</div>
+<div class="banner">처음에는 <b>초록 → 그림 1 → 표 1 → 결론</b> 순으로 훑고, 마음에 드는 논문만 방법 절을 읽는다.</div>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p>모든 논문은 <code>arxiv.org/abs/번호</code>로 열 수 있다. 번호는 25장과 저장소 <code>docs/KV-CACHE-1BIT-PAPERS-20261206.md</code>에 있다.</p>
+<p>영어 논문이 어렵다면 그림과 표의 제목(캡션)만 먼저 읽어도 절반은 이해된다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">과제</p>
+<h2>직접 해 볼 것</h2>
+<ol class="steps" style="font-size:20px">
+<li><b>크기 계산:</b> 쓰는 모델의 config.json에서 층·KV 헤드·헤드 크기를 읽어, 4K·32K·128K 문맥의 KV 크기를 FP16·4비트·1비트로 표로 만들라</li>
+<li><b>부호 지문:</b> numpy로 128차원 무작위 벡터 두 개를 만들고 무작위 방향 m = 64, 256, 1024개로 지문을 만들어, '다른 비트 비율 × 180°'가 실제 각도와 얼마나 맞는지 그려라</li>
+<li><b>값마다 대 묶어서:</b> 같은 데이터에 '채널마다 1비트'와 '8채널 묶어 8비트 k-means'를 해 평균 제곱 오차를 비교하라</li>
+<li><b>비트 다시 세기:</b> CQ나 TaSQ 하나를 골라 번호·꼬리표·코드북·FP16 창을 모두 넣은 원소당 비트를 다시 계산하라</li>
+<li><b>60 MB 찾기:</b> H1B-KV 본문에서 무엇을 셌는지 찾아 18장의 계산과 맞춰 보라</li>
+</ol>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p>2번과 3번은 노트북 한 대로 몇 분이면 된다. GPU가 없어도 된다.</p>
+<p>3번의 k-means는 scikit-learn의 <code>KMeans(n_clusters=256)</code>로 충분하다. 데이터는 정규분포 난수에 채널끼리 상관을 넣어 만들면 된다.</p>
+<p><b>평균 제곱 오차(MSE):</b> (원래 값 − 되살린 값)²의 평균. 작을수록 좋다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide">
+<p class="eb">참고</p>
+<h2>논문 목록 (arXiv 번호)</h2>
+<div class="k2">
+<ol class="refs">
+<li>CQ · KV Cache is 1 Bit Per Channel · 2405.03917</li>
+<li>CommVQ · 2506.18879</li>
+<li>NSNQuant · 2505.18231</li>
+<li>AnTKV · 2506.19505</li>
+<li>GSRQ · 2607.01065</li>
+<li>TaSQ · Tailoring the Quantization Space for 1-Bit KV Cache Compression · 2610.03027</li>
+<li>QJL · 2406.03482</li>
+</ol>
+<ol class="refs" start="8">
+<li>TurboQuant · 2504.19874</li>
+<li>QJL is 1-bit Compressive Sensing · ICML 2026 포스터</li>
+<li>H1B-KV · 2510.05529</li>
+<li>Self-Indexing KVCache · 2603.14224</li>
+<li>AsymKV · 2410.13212</li>
+<li>Quantize What Counts · 2502.15075</li>
+<li>CalibQuant · 2502.14882</li>
+</ol>
+</div>
+<p class="cap">검색 2026-12-04. 학회는 검색에서 확인된 것만 적었다. 링크 전체와 출처 페이지는 저장소 <code>docs/KV-CACHE-1BIT-PAPERS-20261206.md</code>.</p>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p>번호 앞에 <code>https://arxiv.org/abs/</code>를 붙이면 논문 첫 장이 열린다. 예: arxiv.org/abs/2405.03917</p>
+<p>arXiv는 심사 전 원고도 올라오는 곳이다. 학회 표시가 없는 논문은 아직 심사를 거치지 않았을 수 있다.</p>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide dark end">
+<p class="eb">END</p>
+<h2>정리</h2>
+<ul class="take">
+<li><b>KV 캐시</b>는 LLM의 '대화 메모장'이다. 긴 문맥에서는 모델 무게보다 커진다(LLaMA-3.1-8B 128K = 16 GB)</li>
+<li>값을 하나씩 1비트로 줄이면 무너진다. 그래서 <b>묶어서(VQ), 비춰서(부호 비트), 나눠서(키·값 차등)</b> 줄인다</li>
+<li>2024년 CQ의 '채널당 1비트'에서 2026년 <b>1비트 미만(GSRQ)</b>과 <b>1비트에서 긴 추론 유지(TaSQ)</b>까지 왔다</li>
+<li>"1비트"는 세는 법이 다르다. 원소당 실제 비트, FP16 창, 시험 종류를 <b>같은 기준</b>으로 놓고 비교한다</li>
+</ul>
+<p class="big"><b>https://github.com/philipdekim-OnD01/e85096-dvs-bringup</b> · 기록 11.150</p>
+<p class="qa">질문</p>
+<div class="fn"><p class="fh">쉬운 주석</p>
+<p>한 줄 요약: <b>"메모장을 줄이되, 줄인 방법과 센 방법을 함께 본다."</b></p>
+<p>다음 걸음으로 24장 과제 2·3을 해 보면 VQ와 부호 비트의 차이가 손에 잡힌다.</p>
+</div>
+</section></div>
+</main>
+<script>
+(() => {
+  const root = document.documentElement, frames = [...document.querySelectorAll('.frame')], slides = [...document.querySelectorAll('.slide')];
+  const pos = document.getElementById('pos');
+  let cur = 0;
+  const presenting = () => document.body.classList.contains('present');
+  const fit = () => root.style.setProperty('--s', presenting() ? Math.min(innerWidth / 1280, innerHeight / 720) : Math.min(1, (root.clientWidth - 32) / 1280));
+  const show = i => { cur = Math.max(0, Math.min(frames.length - 1, i)); frames.forEach((f, j) => f.classList.toggle('on', j === cur)); pos.textContent = (cur + 1) + ' / ' + frames.length; };
+  const nearest = () => { let best = 0, d = Infinity; frames.forEach((f, j) => { const r = f.getBoundingClientRect(), dd = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (dd < d) { d = dd; best = j; } }); return best; };
+  const edit = on => slides.forEach(s => s.setAttribute('contenteditable', on ? 'true' : 'false'));
+  function enter(from) { if (document.activeElement) document.activeElement.blur(); document.body.classList.add('present'); edit(false); show(from); fit();
+    if (root.requestFullscreen) root.requestFullscreen().catch(() => {}); }
+  function exit() { document.body.classList.remove('present'); edit(true); fit(); frames[cur].scrollIntoView({ block: 'center' });
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  document.getElementById('play').onclick = () => enter(nearest());
+  document.getElementById('play0').onclick = () => enter(0);
+  addEventListener('keydown', e => {
+    if (!presenting()) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { show(cur + 1); e.preventDefault(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { show(cur - 1); e.preventDefault(); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(frames.length - 1); else if (e.key === 'Escape') exit();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting()) exit(); });
+  document.getElementById('deck').addEventListener('click', e => { if (presenting()) show(cur + (e.clientX > innerWidth / 2 ? 1 : -1)); });
+  addEventListener('resize', fit); fit(); pos.textContent = frames.length + '장';
+  document.getElementById('save').onclick = () => {
+    if (presenting()) exit();
+    frames.forEach(f => f.classList.remove('on'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['<!doctype html>\n' + root.outerHTML], { type: 'text/html' }));
+    a.download = 'KV-CACHE-1BIT-LECTURE-20261206.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+})();
+</script>
+</body>
+</html>

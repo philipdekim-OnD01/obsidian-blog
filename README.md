@@ -229,6 +229,7 @@ AlexNet부터 DenseNet·MobileNet의 이미지 분류 구조, YOLO의 실시간 
 | 05 · ResNet RPS QAT 비교 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-05-resnet-rps-qat.html) | ResNet50과 DenseNet121 비교 |
 | 심화 · NCNN과 ARM 아키텍처의 AI 추론 혁신 (72장, 편집형) | [강의 슬라이드 열기](https://philipdekim-ond01.github.io/obsidian-blog/ncnn-arm-codesign-lecture-editable-16x9.html) | TFLite/NCNN 내부 구조, Tencent 개발 방법론, ARM 명령어·메모리·GPU 최적화, 공개 벤치마크와 가정 기반 시뮬레이션, 선행논문 및 실험 설계 |
 | 온디바이스 AI 경량화 세션 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/ondevice-ai-lightweighting-session.html) | PTQ·QAT·Pruning·Clustering |
+| LLM 경량화 · KV 캐시를 1비트로: 논문 지도 (26장, 편집형) | [강의 슬라이드 열기](https://philipdekim-ond01.github.io/obsidian-blog/kv-cache-1bit-quantization-lecture-20261206.html) | KV 캐시가 무엇이고 왜 큰가 → 양자화 기초와 1비트가 어려운 이유 → "1비트"를 세는 법 → 벡터 양자화(CQ·CommVQ·NSNQuant·GSRQ·TaSQ) → 부호 비트(QJL·TurboQuant·H1B-KV) → 키·값 차등(AsymKV·CalibQuant) → 비교표·읽는 법·과제. 장마다 쉬운 주석 |
 | AI반도체설계혁신특론 핵심 복습 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/ai-semiconductor-course-review-ondevice-lightweighting.html) | 선형대수부터 경량화까지 |
 | Raspberry Pi SSD 객체탐지 실습 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/rsp-ssd-lab-raspberry-pi-object-detection.html) | SSD 실습과 성능 비교 |
 | GCP + VSCode RPS QAT 실습 | [웹페이지 열기](https://philipdekim-ond01.github.io/obsidian-blog/gcp-vscode-rps-qat-lab.html) | GPU 서버 연결과 실습 절차 |
