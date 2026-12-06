@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>현미경 클라우드 플랫폼 설계 강의</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root { --bg:#FBFBF8; --bg2:#F2F1EB; --navy:#14213D; --ink:#1B2333; --body:#3D4757; --dim:#5F6878; --line:#D8D7CF;
+        --blue:#2a78d6; --blue-soft:#E6EFFA; --orange:#eb6834; --soft:#F3F3EF; --s:1; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #2a2d33; font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px;
+       background: #1d1f24; color: #e6e6e6; font-size: 13px; }
+.bar span { flex: 1 1 260px; }
+.bar button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid #6b6f78; background: #3a3e46; color: #fff; cursor: pointer; }
+.bar b { font-variant-numeric: tabular-nums; }
+#deck { padding: 16px 0 40px; counter-reset: pg; }
+.frame { width: calc(1280px * var(--s)); height: calc(720px * var(--s)); margin: 0 auto 16px; box-shadow: 0 2px 10px rgba(0,0,0,.35); overflow: hidden; }
+.slide { width: 1280px; height: 720px; transform: scale(var(--s)); transform-origin: 0 0; position: relative; overflow: hidden;
+         padding: 50px 72px 78px; background: var(--bg); color: var(--body); display: flex; flex-direction: column; gap: 18px;
+         font-size: 21px; line-height: 1.5; counter-increment: pg; outline: none; }
+.slide:focus-within { box-shadow: inset 0 0 0 3px var(--blue); }
+.slide::before { content: "김임환 · 삼성전자 DS교수실 · E850 DVS 재현 백서"; position: absolute; left: 72px; bottom: 26px; font-size: 16px; color: var(--dim); }
+.slide::after { content: counter(pg); position: absolute; right: 72px; bottom: 26px; font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.slide.cover::before, .slide.cover::after { content: none; }
+h1, h2, h3, p, ul, ol, pre { margin: 0; }
+h2 { font-size: 34px; line-height: 1.25; color: var(--navy); font-weight: 700; letter-spacing: -.01em; }
+h3 { font-size: 22px; line-height: 1.35; color: var(--navy); font-weight: 700; margin-bottom: 8px; }
+.eb { font-size: 16px; font-weight: 700; letter-spacing: .06em; color: var(--blue); margin-bottom: -10px; }
+ul, ol { padding-left: 1.25em; } li + li { margin-top: 8px; }
+.small { font-size: 18px; line-height: 1.5; }
+.cap { font-size: 16px; line-height: 1.45; color: var(--dim); }
+.sub { font-size: 16px; color: var(--dim); font-weight: 400; }
+b { color: var(--ink); }
+code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .86em; background: #ECEBE4; padding: 1px 5px; border-radius: 4px; }
+pre { font: 16px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; background: #ECEBE4; color: var(--ink); padding: 10px 14px; border-radius: 8px; white-space: pre; overflow: hidden; }
+.ref { font-size: .68em; color: var(--blue); vertical-align: super; line-height: 0; margin-left: 2px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 18px; line-height: 1.4; }
+table.t17 { font-size: 17px; } table.t18 { font-size: 18px; } table.t19 { font-size: 19px; }
+table.t20 { font-size: 20px; } table.t20 td { padding: 10px 14px; }
+.lg .card { padding: 26px 28px; } .lg .card p { font-size: 22px; line-height: 1.55; }
+.formula { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 20px; }
+.frac p { text-align: center; padding: 2px 6px; } .frac p + p { border-top: 1.5px solid var(--ink); }
+.notes p { font-size: 18px; line-height: 1.45; }
+.ctitle { font-size: 19px; font-weight: 700; color: var(--navy); }
+svg.lc { display: block; } svg.lc .lg-grid { stroke: #E2E1DB; stroke-width: 1; }
+svg.lc .lg-t { fill: var(--dim); font-size: 16px; font-family: inherit; }
+svg.lc .lg-l { fill: none; stroke: var(--blue); stroke-width: 2.5; } svg.lc .lg-d { fill: var(--blue); stroke: var(--bg); stroke-width: 2; }
+.hb { display: flex; flex-direction: column; gap: 12px; }
+.hb-leg { display: flex; gap: 24px; font-size: 17px; color: var(--body); margin-left: 200px; }
+.hb-leg i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.hb-row { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; }
+.hb-c { font-size: 18px; color: var(--ink); text-align: right; line-height: 1.3; }
+.hb-t { display: flex; flex-direction: column; gap: 3px; border-left: 2px solid #9AA3B2; padding-right: 64px; }
+.hb-b { display: flex; align-items: center; gap: 8px; height: 22px; }
+.hb-b span { display: block; flex-shrink: 0; height: 22px; border-radius: 0 4px 4px 0; }
+.hb-o { background: var(--orange); } .hb-a { background: var(--blue); }
+.hb-b em { font-style: normal; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hb-ax { position: relative; height: 22px; font-size: 16px; color: var(--dim); margin-right: 64px; }
+.hb-ax span { position: absolute; transform: translateX(-50%); }
+th { background: var(--navy); color: #F5F3EE; text-align: left; padding: 8px 12px; font-weight: 600; }
+td { padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hl td { background: var(--blue-soft); }
+td.ai { color: var(--navy); font-weight: 700; background: var(--blue-soft); }
+.k2, .k3, .k4 { display: grid; gap: 22px; }
+.k2 { grid-template-columns: 1fr 1fr; align-items: start; } .k3 { grid-template-columns: repeat(3, 1fr); } .k4 { grid-template-columns: repeat(4, 1fr); }
+.k2.g2 { flex: 1; min-height: 0; grid-template-rows: 1fr 1fr; align-items: stretch; }
+.cols { display: grid; gap: 32px; flex: 1; min-height: 0; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; }
+.card.hl { background: var(--blue-soft); border-color: #B9D2F1; }
+.card.c4 { padding: 18px 18px; font-size: 18px; line-height: 1.5; }
+.fig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; height: 100%; }
+.fig img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fig svg.dg { width: 100%; height: 100%; margin: 0; max-width: none; }
+.fig.strip { flex: 0 0 auto; height: 200px; }
+.banner { background: var(--navy); color: #DCE4F2; border-radius: 12px; padding: 18px 24px; font-size: 20px; }
+.banner b { color: #fff; }
+.stats > div { border-top: 4px solid var(--blue); padding-top: 10px; }
+.stats .num { font-size: 58px; font-weight: 700; color: var(--blue); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stats .num.o { color: #C4501D; } .stats > div:nth-child(2) { border-top-color: var(--orange); }
+.stats .lbl { font-size: 17px; line-height: 1.45; color: var(--body); margin-top: 6px; }
+.stats.sm .num { font-size: 40px; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 22px 48px; margin-top: 10px; }
+.toc > div { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.toc b { grid-row: span 2; font-size: 30px; color: var(--blue); line-height: 1.1; }
+.toc .t { font-size: 24px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+.toc .d { font-size: 17px; color: var(--dim); }
+.kv { display: grid; grid-template-columns: 82px 1fr; gap: 14px; align-items: start; font-size: 19px; }
+.kv .k, p.k { font-size: 16px; font-weight: 700; color: #fff; background: var(--blue); border-radius: 999px; padding: 2px 0; text-align: center; margin-top: 3px; }
+p.k { display: inline-block; padding: 2px 14px; align-self: flex-start; margin: 0 0 -8px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; font-size: 17px; }
+.flow span { border: 1.5px solid #9AA3B2; border-radius: 8px; padding: 4px 10px; background: var(--soft); color: var(--ink); }
+.flow span.z { border-color: var(--blue); background: var(--blue-soft); }
+.flow i { font-style: normal; color: var(--dim); }
+.formula { background: var(--soft); border-radius: 8px; padding: 10px; margin: 10px 0; text-align: center; color: var(--ink); }
+.chips > div { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.4; }
+.chips .v { font-size: 22px; font-weight: 700; color: var(--navy); }
+.steps { font-size: 18px; line-height: 1.5; }
+.steps li + li { margin-top: 14px; }
+.ci .tk { position: relative; height: 18px; background: var(--soft); border-radius: 4px; margin-top: 4px; }
+.ci .z0 { position: absolute; left: 8.33%; top: -3px; bottom: -3px; width: 2px; background: #7D8594; }
+.ci .iv { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--blue); }
+.ci .pt { position: absolute; top: 1px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--navy); border: 2px solid var(--bg); }
+.ci .iv-t { font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ci .axis { font-weight: 400; font-size: 16px; color: #B9C3D6; margin-left: 6px; }
+.gain { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.gbar { display: flex; height: 54px; border-radius: 8px; overflow: hidden; }
+.gbar span { display: block; height: 100%; border-right: 2px solid var(--bg); }
+.gbar span:last-child { border-right: none; }
+.gs1 { background: var(--orange); } .gs2 { background: #9CC2EE; } .gs3 { background: var(--blue); }
+.glab { display: flex; font-size: 17px; line-height: 1.35; }
+.glab p { padding-right: 12px; }
+.glab b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.refs { font-size: 16px; line-height: 1.4; padding-left: 2em; }
+.refs li + li { margin-top: 5px; }
+.dark { background: var(--navy); color: #C9D3E6; }
+.dark h1, .dark h2 { color: #F5F3EE; } .dark .eb { color: #8FB8EE; } .dark b { color: #fff; }
+.dark::before, .dark::after { color: #8D9AB3; }
+.cover { justify-content: center; gap: 22px; padding-left: 96px; }
+.cover h1 { font-size: 60px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; max-width: 720px; }
+.cover .sub { font-size: 24px; color: #C9D3E6; max-width: 640px; line-height: 1.5; }
+.cover .who { margin-top: 26px; border-left: 4px solid var(--orange); padding-left: 18px; }
+.cover .name { font-size: 32px; font-weight: 700; color: #F5F3EE; }
+.cover .org { font-size: 22px; color: #C9D3E6; }
+.cover .date { font-size: 17px; color: #8D9AB3; }
+.eyes { position: absolute; right: 70px; top: 50%; width: 470px; height: 310px; transform: translateY(-50%); }
+.eyes span { position: absolute; top: 0; width: 310px; height: 310px; border-radius: 50%; border: 12px solid; }
+.eyes .e1 { left: 0; border-color: rgba(42,120,214,.9); }
+.eyes .e2 { right: 0; border-color: rgba(235,104,52,.85); }
+.end { justify-content: center; }
+.end h2 { font-size: 40px; }
+.take { font-size: 23px; line-height: 1.5; max-width: 1060px; }
+.take li + li { margin-top: 16px; }
+.qa { margin-top: 18px; font-size: 26px; font-weight: 700; color: #8FB8EE; }
+body.present { background: #000; overflow: hidden; }
+body.present .bar { display: none; }
+body.present #deck { padding: 0; }
+body.present .frame { display: none; margin: 0; box-shadow: none; }
+body.present .frame.on { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+body.present .slide:focus-within { box-shadow: none; }
+.slide { padding-top: 44px; gap: 16px; }
+pre { tab-size: 4; flex-shrink: 0; font-variant-ligatures: none; }
+code { font-variant-ligatures: none; }
+.slide { word-break: keep-all; overflow-wrap: break-word; }
+th code, .dark code, .banner code { background: rgba(255,255,255,.16); color: #fff; }
+.cols > *, .k2 > * { min-width: 0; }
+table.t16 { font-size: 16px; line-height: 1.38; } table.t16 td { padding: 5px 10px; } table.t16 th { padding: 6px 10px; }
+pre.sm { font-size: 13.5px; line-height: 1.42; padding: 8px 12px; }
+pre.xs { font-size: 12.5px; line-height: 1.38; padding: 7px 12px; }
+sup.n { font-size: .6em; color: #C4501D; font-weight: 700; margin-left: 1px; line-height: 0; }
+.dark sup.n { color: #F2A27E; }
+.fn { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; display: grid; grid-template-columns: 1fr 1fr;
+      gap: 2px 28px; font-size: 13.5px; line-height: 1.38; color: var(--dim); }
+.fn.one { grid-template-columns: 1fr; }
+.fn b { color: var(--body); }
+.fn sup.n { margin: 0 3px 0 0; }
+.tg { display: inline-block; font-size: 12.5px; font-weight: 700; line-height: 1.5; padding: 0 7px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--navy); vertical-align: 2px; white-space: nowrap; }
+.tg.o { background: #FBE6DC; color: #8A3412; }
+.lane { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: stretch; }
+.lane > i { font-style: normal; font-size: 30px; color: var(--dim); display: flex; align-items: center; justify-content: center; }
+.lane .card { display: flex; flex-direction: column; gap: 8px; }
+.lane .card .cap { margin-top: auto; }
+table.cores td { padding: 5px 12px; vertical-align: middle; }
+.cb { display: flex; align-items: center; gap: 8px; }
+.cb span { display: block; height: 14px; background: var(--blue); border-radius: 0 3px 3px 0; }
+.cb.o span { background: var(--orange); }
+.cb em { font-style: normal; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+i.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--blue); margin-left: 6px; vertical-align: 0; }
+i.sw.o { background: var(--orange); }
+.flow span small { font-size: 13px; color: var(--dim); }
+.flow span { text-align: center; line-height: 1.3; }
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  body { background: #fff; } .bar { display: none; } #deck { padding: 0; }
+  .frame { width: 1280px !important; height: 720px !important; margin: 0; box-shadow: none; break-after: page; display: block !important;
+           position: static !important; transform: none !important; }
+  .slide { transform: none !important; } .slide:focus-within { box-shadow: none; }
+}
+
+svg.dg { display: block; width: 100%; height: auto; }
+.k2 { grid-template-columns: 1fr 1fr; } .k3 { grid-template-columns: 1fr 1fr 1fr; }
+.cover h1 { max-width: 660px; } .cover .sub { max-width: 620px; }
+.covsum { position: absolute; right: 64px; top: 50%; transform: translateY(-50%); width: 430px; display: flex; flex-direction: column; gap: 16px; }
+.covsum div { border-left: 3px solid #8FB8EE; padding: 2px 0 2px 16px; font-size: 16.5px; line-height: 1.55; color: #C9D3E6; }
+.covsum b { display: block; color: #fff; font-size: 15px; letter-spacing: .06em; margin-bottom: 2px; }
+.card h3 { font-size: 19px; color: var(--ink); margin-bottom: 6px; }
+.card p, .card li { font-size: 17px; line-height: 1.5; }
+.card ul { padding-left: 1.1em; }
+table.t { font-size: 16.5px; line-height: 1.35; } table.t td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { padding: 7px 10px; font-size: 15.5px; }
+table.t td.ok { color: #1f7a3a; font-weight: 700; } table.t td.no { color: #b2401a; font-weight: 700; }
+pre.s { font-size: 14.5px; line-height: 1.45; }
+ul.b { font-size: 19px; line-height: 1.55; padding-left: 1.1em; } ul.b li + li { margin-top: 10px; }
+.flow { font-size: 15px; }
+
+.slide::before { content: "김임환 교수 · 삼성전자 DS 교수실 · 현미경 클라우드 플랫폼 설계"; }
+img.shot { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.figbox { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.figbox img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.k2.w64 { grid-template-columns: 1.6fr 1fr; } .k2.w46 { grid-template-columns: 1fr 1.6fr; }
+table.t td.c, table.t th.c { text-align: center; white-space: nowrap; }
+.big { font-size: 26px; line-height: 1.45; }
+.mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+.note { font-size: 15px; color: var(--dim); }
+.pill { display: inline-block; font-size: 14px; font-weight: 700; padding: 1px 10px; border-radius: 999px; background: var(--blue-soft); color: var(--navy); }
+.pill.o { background: #FBE6DC; color: #8A3412; }
+.grow { flex: 1; min-height: 0; }
+table.t.t18 { font-size: 18.5px; } table.t.t18 th { font-size: 16.5px; } table.t.t18 td { padding: 8px 12px; }
+.up .card p, .up .card li { font-size: 19.5px; } .up .card h3 { font-size: 21px; } .up ul.b { font-size: 20.5px; } .up .small { font-size: 19.5px; }
+.hb-c small { display: block; }
+.stats .num { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="bar"><span>16:9 강의 자료. 슬라이드 글자를 눌러 바로 고칠 수 있습니다. 고친 뒤 "HTML로 저장"을 누르면 고친 판이 내려받아집니다. 발표 중 → ← 또는 화면 좌우를 눌러 넘기고, Esc로 끝냅니다.</span>
+<b id="pos"></b><button id="play0" type="button">처음부터 발표</button><button id="play" type="button">이 장부터 발표</button>
+<button id="save" type="button">HTML로 저장</button><button type="button" onclick="print()">인쇄 · PDF</button></div>
+<main id="deck">
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide dark cover">
+<p class="eb">LECTURE · 2026-12-06</p>
+<h1>현미경을 클라우드 서비스로</h1>
+<p class="sub">연구실 안에서만 돌던 현미경 뷰어를 판매용 클라우드 서비스로 넓히는 플랫폼 설계: 클라우드 선택, DB, 보안, 규제, 제공 형태, 비용</p>
+<div class="who"><p class="name">김임환 교수</p><p class="org">삼성전자 DS 교수실</p><p class="date">제안서 2026-11-20 · 기록 11.75, 11.110</p></div>
+<div class="covsum">
+<div><b>질문</b>현미경 키트를 팔면서 원격 보기와 기록 보관을 구독으로 붙이려면, 무엇을 어디에 어떻게 올려야 하는가?</div>
+<div><b>방법</b>보드에서 잰 값(사진 크기, fps, 외부 접속 시험 두 번)과 AWS 서울 공식 단가로 구조와 비용을 계산했다.</div>
+<div><b>답</b>원본은 장치에 두고, 장치는 밖으로만 연결한다. AWS 서울에서 시작해 같은 소프트웨어를 국내 클라우드와 온프레미스로 옮긴다. 장치당 월 약 $3.</div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">00 · 순서</p>
+<h2>강의 순서</h2>
+<div class="toc">
+<div><b>01</b><p class="t">출발점</p><p class="d">지금 제품과 네 가지 숫자</p></div>
+<div><b>02</b><p class="t">외부 접속 시험</p><p class="d">임시 터널, 비밀번호 페이지</p></div>
+<div><b>03</b><p class="t">구조</p><p class="d">세 가지 원칙, 동기화</p></div>
+<div><b>04</b><p class="t">클라우드 고르기</p><p class="d">AWS 대 국내 3사, CSAP, 이식 규칙</p></div>
+<div><b>05</b><p class="t">DB와 데이터</p><p class="d">PostgreSQL 하나, 테넌트 분리</p></div>
+<div><b>06</b><p class="t">보안과 규제</p><p class="d">장치 인증서, 개인정보, ISMS, 의료기기</p></div>
+<div><b>07</b><p class="t">제공 형태</p><p class="d">SaaS, 엔터프라이즈 전용, 온프레미스</p></div>
+<div><b>08</b><p class="t">비용 · 가격 · 일정</p><p class="d">돈이 어디로 가는가, 손익, 첫해</p></div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">01 · 출발점</p>
+<h2>지금 제품: 장치 하나로 다 된다, 연구실 안에서만</h2>
+<div class="k2">
+<div class="card"><h3><i class="sw"></i> 있는 것 (보드4, 2026-11-20 측정)</h3><ul>
+<li>현미경 본체(CX3, MIPI → USB)에 센서 모듈 3종: 8M Hi-846, 16M Hi-1634, 50M Hi-5031Q. 펌웨어가 칩 ID로 알아본다</li>
+<li>표준 UVC 흑백 영상: 1632×1224 7.2 fps, 2304×1752 3.4 fps, 2016×1536 4.4 fps</li>
+<li>E850 보드가 부팅 때 웹 뷰어(:8090)를 띄운다: 실시간, 측정, 촬영, 자동 촬영, 물체 분석, SQLite 기록</li></ul></div>
+<div class="card"><h3><i class="sw o"></i> 없는 것</h3><ul>
+<li>연구실 밖에서 보기. 같은 네트워크에서만 열린다</li>
+<li>기록 백업, 여러 사람의 공유와 권한</li>
+<li>여러 대를 한 화면에서 관리, 원격 업데이트</li>
+<li>로그인. 뷰어 API는 노출, LED, 레지스터 쓰기, 종료(<code>/quit</code>)까지 누구에게나 열려 있다</li></ul></div>
+</div>
+<div class="banner">클라우드가 팔 것은 <b>장치가 이미 하는 일을 연구실 밖으로 넓히는 것</b>이다: 원격 보기, 기록 보관, 팀 공유, 장치 관리.</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">01 · 출발점</p>
+<h2>설계를 정한 네 가지 숫자</h2>
+<div class="k4 stats">
+<div><p class="num">3.2 MB</p><p class="lbl">원본 사진 한 장(PNG, 16M 모듈 2304×1752)</p></div>
+<div><p class="num o">0.8 MB</p><p class="lbl">물체 분석을 그린 JPEG 한 장</p></div>
+<div><p class="num">55 KB</p><p class="lbl">썸네일 한 장</p></div>
+<div><p class="num">9.5 GB</p><p class="lbl">지금 실시간 화면을 그대로 밖에 보내면 1시간(프레임 0.8 MB × 초당 3.4장)</p></div>
+</div>
+<p class="small">보드4에는 사진 약 140장(원본, 분석 JPEG, 썸네일, 기록 JSON)이 392 MB를 차지했다. 자동 촬영을 5분마다 하루 종일 하면 장치 하나가 하루에 약 1.2 GB를 만든다.</p>
+<div class="banner">결론: <b>원본 사진과 실시간 원본 영상은 밖으로 보내지 않는다.</b> 클라우드로는 기록, 썸네일, 사용자가 고른 사진, 볼 때만 켜는 저해상도 영상만 간다.</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">02 · 외부 접속 시험 ① · 11.75 · 2026-11-20</p>
+<h2>링크 하나로 열었다: Cloudflare 임시 터널</h2>
+<div class="flow"><span>브라우저</span><i>→</i><span><code>*.trycloudflare.com</code><br><small>계정 없는 임시 주소</small></span><i>→</i><span class="z">cloudflared<br><small>보드에서 밖으로 연결</small></span><i>→</i><span>뷰어 :8090<br><small>로그인 없음</small></span></div>
+<div class="k2">
+<div class="card"><h3><i class="sw"></i> 잰 것 (Mac에서 외부 경로로)</h3><ul>
+<li>페이지 200, 117 KB, 0.4 s</li>
+<li><code>/stat</code>: Hi-1634, 3.35 fps</li>
+<li>프레임 PNG 0.8 MB에 1.1 s</li>
+<li>설치는 바이너리 하나, sudo 없이, 비용 0</li></ul></div>
+<div class="card"><h3><i class="sw o"></i> 문제</h3><ul>
+<li>링크를 아는 사람은 누구나 노출, LED, 레지스터, <code>/quit</code>을 쓸 수 있다(사용자가 알고 고른 조건)</li>
+<li>재부팅이나 재시작마다 주소가 바뀐다</li>
+<li>시험용 서비스라 가동 보장이 없다</li>
+<li>영상이 Cloudflare를 거친다</li></ul></div>
+</div>
+<p class="note">눈여겨볼 점: 터널은 보드가 <b>밖으로</b> 연결한다. 공유기 포트를 열지 않았다. 판매 제품 구조의 실마리가 여기 있다.</p>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">02 · 외부 접속 시험 ② · 11.110 · 2026-11-26</p>
+<h2>비밀번호를 먼저 걸었다</h2>
+<div class="flow"><span>브라우저</span><i>→</i><span><code>*.trycloudflare.com</code></span><i>→</i><span>cloudflared<br><small>systemd, 재부팅해도 다시 뜸</small></span><i>→</i><span class="z">nginx 127.0.0.1:8091<br><small>Basic 인증</small></span><i>→</i><span>뷰어 :8090</span></div>
+<div class="k2">
+<div class="card"><h3><i class="sw"></i> 확인한 것</h3><ul>
+<li>비밀번호 없음 401, 틀린 비밀번호 401</li>
+<li>맞는 비밀번호: 페이지 200(0.14 s), <code>/stat</code> 2.19 fps</li>
+<li>회색 원본 프레임 774 KB에 0.50 s</li>
+<li>비밀번호 파일은 보드에만 둔다. 저장소에는 넣지 않는다</li></ul></div>
+<div class="card"><h3><i class="sw o"></i> 아직 남은 것</h3><ul>
+<li>비밀번호 하나를 모두 나눠 쓴다. 사람별 권한과 기록이 없다</li>
+<li>인증만 넘으면 장치 API 전체가 밖으로 열린다</li>
+<li>주소는 여전히 시작할 때마다 바뀐다</li>
+<li>장치가 늘면 터널도, 비밀번호도 장치 수만큼 늘어난다</li></ul></div>
+</div>
+<div class="banner">시연에는 충분하다. 판매 제품은 <b>사람마다 계정, 장치마다 인증서, 허용된 명령만</b> 가야 한다.</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">03 · 구조</p>
+<h2>장치는 밖으로만 연결하고, 원본은 연구실에 남는다</h2>
+<div class="fig">
+<svg class="dg" viewBox="0 0 1136 440" role="img" aria-label="연구실, 클라우드, 사용자 세 영역의 구조도" font-family="inherit">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7D8594"/></marker></defs>
+<g fill="none" stroke="#D8D7CF" stroke-width="1.5"><rect x="1" y="1" width="298" height="420" rx="12"/><rect x="379" y="1" width="442" height="420" rx="12"/><rect x="899" y="1" width="236" height="336" rx="12"/></g>
+<g font-size="17" font-weight="700" fill="#14213D"><text x="18" y="30">연구실</text><text x="396" y="30">클라우드 (AWS 서울에서 시작)</text><text x="916" y="30">사용자와 고객 시스템</text></g>
+<g fill="none" stroke-width="1.5"><rect x="16" y="46" width="268" height="104" rx="10" stroke="#9AA3B2"/><rect x="16" y="196" width="268" height="124" rx="10" stroke="#2a78d6" stroke-width="2.5" fill="#E6EFFA"/></g>
+<g font-size="17" font-weight="700" fill="#1B2333"><text x="30" y="72">현미경 키트</text><text x="30" y="222">E850 에지 보드</text></g>
+<g font-size="14.5" fill="#3D4757"><text x="30" y="96">CX3 본체 + 센서 모듈 8M·16M·50M</text><text x="30" y="118">표준 USB 카메라(UVC)</text><text x="30" y="140">펌웨어가 칩 ID로 모듈을 알아봄</text>
+<text x="30" y="246">웹 뷰어, 촬영·분석, SQLite 기록</text><text x="30" y="268">원본 사진은 여기에 남음</text><text x="30" y="290">인터넷이 끊겨도 동작</text><text x="30" y="312">에이전트가 기록·썸네일을 올림</text></g>
+<g fill="none" stroke-width="1.5" stroke="#9AA3B2"><rect x="396" y="46" width="196" height="104" rx="10"/><rect x="608" y="46" width="196" height="104" rx="10"/><rect x="396" y="164" width="196" height="104" rx="10"/><rect x="608" y="164" width="196" height="104" rx="10"/><rect x="396" y="296" width="196" height="108" rx="10"/><rect x="608" y="296" width="196" height="108" rx="10"/></g>
+<g font-size="17" font-weight="700" fill="#1B2333"><text x="410" y="72">장치 연결</text><text x="622" y="72">영상 중계</text><text x="410" y="190">웹과 API</text><text x="622" y="190">작업 처리</text><text x="410" y="322">PostgreSQL</text><text x="622" y="322">객체 저장소(S3 API)</text></g>
+<g font-size="14.5" fill="#3D4757"><text x="410" y="96">MQTT 브로커</text><text x="410" y="118">상태 수신, 원격 명령</text><text x="410" y="140">장치 인증서 확인</text>
+<text x="622" y="96">볼 때만 켠다</text><text x="622" y="118">흑백 JPEG 초당 2장</text><text x="622" y="140">시간당 약 0.86 GB</text>
+<text x="410" y="214">로그인·SSO·2단계 인증</text><text x="410" y="236">권한, 공유 링크, 알림</text><text x="410" y="258">고객 시스템용 API</text>
+<text x="622" y="214">사진 분석, PDF 보고서</text><text x="622" y="236">서명된 업데이트 배포</text><text x="622" y="258">작업 큐는 DB 표로</text>
+<text x="410" y="346">계정, 장치, 사진 기록</text><text x="410" y="368">분석 결과, 감사 기록</text><text x="410" y="390">테넌트별 행 수준 보안</text>
+<text x="622" y="346">썸네일, 분석 JPEG</text><text x="622" y="368">사용자가 고른 원본</text><text x="622" y="390">30일 뒤 저빈도 계층</text></g>
+<g fill="none" stroke-width="1.5" stroke="#9AA3B2"><rect x="916" y="46" width="204" height="80" rx="10"/><rect x="916" y="142" width="204" height="80" rx="10"/><rect x="916" y="238" width="204" height="80" rx="10"/></g>
+<g font-size="17" font-weight="700" fill="#1B2333"><text x="930" y="72">웹 · 휴대폰</text><text x="930" y="168">실험 기록 시스템</text><text x="930" y="264">고객 로그인</text></g>
+<g font-size="14.5" fill="#3D4757"><text x="930" y="96">연구자, 관찰자,</text><text x="930" y="116">기간 제한 공유 링크</text><text x="930" y="192">LIMS·ELN이 API로</text><text x="930" y="212">기록을 가져감</text><text x="930" y="288">SSO(SAML, OIDC)</text><text x="930" y="308">엔터프라이즈</text></g>
+<g fill="none" stroke="#7D8594" stroke-width="1.6"><path d="M150 150V196" marker-end="url(#ar)"/><path d="M284 258H379" marker-end="url(#ar)"/><path d="M821 186H899" marker-end="url(#ar)"/></g>
+<g font-size="14" fill="#5F6878" text-anchor="middle"><text x="176" y="178" text-anchor="start">USB</text><text x="332" y="236">밖으로만</text><text x="332" y="282">mTLS</text><text x="860" y="176">HTTPS</text></g>
+</svg>
+</div>
+<p class="cap">장치가 클라우드로 나가는 연결만 연다. 클라우드는 허용된 명령만 내려보낸다. 세 제공 형태(공용 SaaS, 엔터프라이즈 전용, 온프레미스)가 이 구성 그대로다.</p>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">03 · 구조</p>
+<h2>세 가지 원칙</h2>
+<div class="k3">
+<div class="card"><p class="k">1</p><h3>원본은 장치에</h3><p>원본 사진 3.2 MB, 실시간 원본은 시간당 9.5 GB다. 클라우드에는 기록, 썸네일, 고른 사진, 볼 때만 켜는 저해상도 영상만 간다. 전송비와 개인정보 위험이 함께 준다.</p></div>
+<div class="card"><p class="k">2</p><h3>밖으로만 연결</h3><p>장치는 들어오는 포트를 열지 않는다. 장치가 MQTT(mTLS)로 클라우드에 붙고, 클라우드는 허용 목록의 명령(촬영, LED, 노출, 자동 촬영)만 보낸다. 고객 공유기 설정이 필요 없다.</p></div>
+<div class="card"><p class="k">3</p><h3>표준 부품만</h3><p>컨테이너, PostgreSQL, S3 API, MQTT는 어느 클라우드에도, 고객 서버에도 있다. 그래서 코드 하나로 세 가지 제공 형태를 만든다. 작은 팀이 형태마다 코드를 따로 둘 수는 없다.</p></div>
+</div>
+<div class="banner">02장의 터널은 원칙 2만 지켰다(밖으로 연결). 원칙 1과 3, 그리고 사람별 계정이 없었다.</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">03 · 구조 · 설계안</p>
+<h2>인터넷이 끊겨도 기록은 잃지 않는다</h2>
+<div class="flow"><span>촬영</span><i>→</i><span>SQLite 기록 + outbox</span><i>→</i><span class="z">에이전트<br><small>연결되면 올림, 재시도</small></span><i>→</i><span>클라우드<br><small>사진 ID로 중복 제거</small></span><i>→</i><span>확인 뒤 outbox에서 지움</span></div>
+<div class="k2 w64">
+<pre class="s">-- 장치 SQLite: 아직 안 올린 것
+CREATE TABLE outbox (
+  photo_id TEXT PRIMARY KEY,  -- 장치 번호 + 촬영 시각
+  tries    INTEGER DEFAULT 0,
+  next_at  INTEGER            -- 다음 시도(지수 백오프)
+);
+
+-- 클라우드 PostgreSQL: 같은 사진이 두 번 와도 한 줄
+INSERT INTO photo (tenant_id, device_id, photo_id, meta)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (device_id, photo_id) DO NOTHING;</pre>
+<div class="stack">
+<div class="card"><h3>누가 기준인가</h3><p>촬영 데이터는 <b>장치</b>가, 권한과 설정은 <b>클라우드</b>가 기준이다. 둘이 다르면 그 기준을 따른다.</p></div>
+<div class="card"><h3>왜 이렇게</h3><p>올리기는 몇 번이고 다시 해도 결과가 같아야 한다(멱등). 그래야 끊김과 재시도가 데이터를 망치지 않는다.</p></div>
+</div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">04 · 클라우드 고르기</p>
+<h2>AWS 서울에서 시작하고, 첫 공공 고객 때 국내 클라우드를 더한다</h2>
+<table class="t t18">
+<tr><th style="width:170px">항목</th><th>AWS 서울(ap-northeast-2)</th><th>국내 3사(KT, NAVER, NHN)</th></tr>
+<tr><td>CSAP</td><td>하 등급(다 그룹), 2025-03-26부터 5년</td><td>기존 IaaS 인증은 중 등급으로 인정(2023 보도, 현행 고시 확인 필요)</td></tr>
+<tr><td>데이터 위치</td><td>국내(서울 리전)</td><td>국내</td></tr>
+<tr><td>장치 연결</td><td>IoT Core: MQTT, 장치 인증서 관리. 메시지 100만 건당 $1.20</td><td>MQTT 브로커(예: Mosquitto)를 직접 운영한다고 가정</td></tr>
+<tr><td>사진 저장</td><td>S3: GB당 월 $0.025</td><td>S3 호환 Object Storage, 단가는 견적 필요</td></tr>
+<tr><td>인터넷 전송</td><td>GB당 $0.126(처음 10 TB)</td><td>구간별 요금, 견적 필요</td></tr>
+<tr><td>관리형 DB</td><td>RDS PostgreSQL db.t4g.medium Multi-AZ 시간당 $0.203</td><td>관리형 DB 있음, 서비스명과 단가 확인 필요</td></tr>
+<tr><td>해외 판매</td><td>같은 구성을 다른 리전에 그대로</td><td>국내 중심</td></tr>
+<tr><td>강점</td><td>서비스 폭, 문서, 인력 시장</td><td>공공 조달 실적, 한국어 지원, CSAP 중 등급</td></tr>
+</table>
+<p class="note">AWS 단가는 AWS 공식 가격 목록(2026-11-19~20 게시분)에서 뽑았다. 국내 3사는 공개 요금표에서 단가를 가져오지 못해 견적이 필요하다.</p>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">04 · 클라우드 고르기</p>
+<h2>CSAP: 공공기관에 팔려면 등급이 맞아야 한다</h2>
+<table class="t t18">
+<tr><th style="width:90px" class="c">등급</th><th>대상 시스템(2023 보도의 기준)</th><th style="width:420px">인증 현황</th></tr>
+<tr><td class="c"><b>상</b></td><td>안보·국방·외교, 수사·재판 같은 민감 정보, 행정 내부 업무</td><td>-</td></tr>
+<tr class="hl"><td class="c"><b>중</b></td><td>비공개 업무 자료를 담거나 다루는 시스템</td><td>국내 3사: 기존 IaaS 인증을 중으로 인정(보도)</td></tr>
+<tr><td class="c"><b>하</b></td><td>개인정보 없이 공개된 공공 데이터만 다루는 시스템. 논리적 분리 허용, 시스템·백업·데이터는 국내</td><td>AWS: 서울 리전, 2025-03-26부터 5년(매년 사후 심사)</td></tr>
+</table>
+<div class="k2">
+<div class="card"><h3>우리 서비스도 따로 인증</h3><p>SaaS 간편 인증은 하(3년), SaaS 표준 인증은 중(5년)으로 인정된다. 클라우드가 인증을 받았다고 그 위의 우리 서비스가 인증되는 것은 아니다.</p></div>
+<div class="card hl"><h3>판단(확인 필요)</h3><p>우리 서비스는 사용자 계정(개인정보)과 비공개 연구 자료를 다룬다. 그래서 <b>중 등급이 필요할 가능성이 크고</b>, 공공 고객은 국내 클라우드에 올린다. KISA에 확인한다.</p></div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">04 · 클라우드 고르기</p>
+<h2>옮길 수 있게: 역할마다 세 곳의 부품</h2>
+<table class="t t18">
+<tr><th style="width:200px">역할</th><th>AWS</th><th>국내 클라우드</th><th>온프레미스</th></tr>
+<tr><td>서비스 실행</td><td>ECS Fargate(ARM)</td><td>Kubernetes</td><td>Docker Compose, 크면 Helm</td></tr>
+<tr><td>DB</td><td>RDS PostgreSQL</td><td>관리형 PostgreSQL</td><td>PostgreSQL</td></tr>
+<tr><td>사진 저장</td><td>S3</td><td>S3 호환 Object Storage</td><td>S3 호환 저장소</td></tr>
+<tr><td>장치 연결</td><td>IoT Core(MQTT)</td><td>MQTT 브로커</td><td>MQTT 브로커(예: Mosquitto)</td></tr>
+<tr><td>비밀 값</td><td>Secrets Manager, KMS</td><td>각사 키 관리</td><td>고객 키 관리 또는 파일</td></tr>
+</table>
+<div class="k2">
+<div class="card"><h3><i class="sw"></i> 쓰는 기준</h3><p>바꿀 자리가 있는 표준 프로토콜만 핵심 경로에 둔다. IoT Core는 MQTT라서 나중에 직접 운영하는 브로커로 바꿀 수 있다.</p></div>
+<div class="card"><h3><i class="sw o"></i> 핵심 경로에 쓰지 않는 것</h3><p>Kinesis Video Streams, Lambda처럼 다른 곳에 짝이 없는 서비스. 오픈소스 부품은 제품에 넣기 전에 라이선스를 본다(최근 바뀐 것이 있다).</p></div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">05 · DB와 데이터</p>
+<h2>DB는 PostgreSQL 하나, 사진 파일은 객체 저장소</h2>
+<table class="t t18">
+<tr><th style="width:170px">데이터</th><th>내용</th><th style="width:230px">저장 위치</th><th style="width:150px">크기</th><th style="width:200px">보존(제안)</th></tr>
+<tr><td>계정 · 권한</td><td>사용자, 테넌트, 역할</td><td>PostgreSQL</td><td>작음</td><td>계약 기간, 해지 뒤 파기</td></tr>
+<tr><td>장치</td><td>일련번호, 인증서 지문, 센서 모듈, 펌웨어 판</td><td>PostgreSQL</td><td>작음</td><td>장치 수명</td></tr>
+<tr><td>사진 기록 · 분석</td><td>시각, 노출, LED, 센서, 물체 수·크기(지금 <code>scope.db</code>의 내용)</td><td>PostgreSQL(JSONB)</td><td>장당 약 0.3 KB</td><td>요금제 기간</td></tr>
+<tr><td>사진 파일</td><td>썸네일, 분석 JPEG, 고른 원본</td><td>객체 저장소 <code>테넌트/장치/</code></td><td>55 KB ~ 3.2 MB</td><td>30일 뒤 저빈도 계층</td></tr>
+<tr><td>장치 상태</td><td>fps, 프레임 오류, 온도, Wi-Fi</td><td>PostgreSQL 시간 파티션</td><td>10초에 1건</td><td>90일</td></tr>
+<tr><td>감사 기록</td><td>누가 언제 무엇을 보고 바꿨나</td><td>PostgreSQL(추가만)</td><td>작음</td><td>1년 이상</td></tr>
+</table>
+<div class="banner">PostgreSQL 하나로 관계형, JSONB, 시간 파티션을 다 담는다. DynamoDB나 MongoDB는 옮기기 어렵고, 이 규모에서 더 얻는 것이 없다.</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">05 · DB와 데이터</p>
+<h2>테넌트 분리와 작업 큐를 DB 기능으로</h2>
+<div class="k2">
+<div class="stack">
+<p class="ctitle">행 수준 보안(RLS): 다른 연구실의 행은 보이지 않는다</p>
+<pre class="s">ALTER TABLE photo ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_only ON photo
+  USING (tenant_id =
+         current_setting('app.tenant')::uuid);
+
+-- 요청마다, 로그인한 사용자의 테넌트로
+SET app.tenant = '…';</pre>
+<p class="small">앱은 표의 소유자가 아닌 역할로 접속한다. 소유자는 RLS를 건너뛴다(<code>FORCE ROW LEVEL SECURITY</code>를 걸지 않으면).</p>
+</div>
+<div class="stack">
+<p class="ctitle">작업 큐: 별도 큐 서비스 없이</p>
+<pre class="s">-- 일꾼마다: 남이 잡지 않은 작업 하나
+SELECT id FROM job
+ WHERE state = 'ready'
+ ORDER BY id
+ FOR UPDATE SKIP LOCKED
+ LIMIT 1;</pre>
+<p class="small">분석과 보고서 작업은 처음에는 표 하나로 돌린다. 초당 수십 건이 넘으면 그때 큐 서비스를 들인다.</p>
+<p class="small">엔터프라이즈 전용은 DB 인스턴스와 버킷을 아예 따로 둔다.</p>
+</div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">06 · 보안</p>
+<h2>장치와 서비스의 보안</h2>
+<div class="k2">
+<div class="card"><h3><i class="sw"></i> 장치</h3><ul>
+<li>출고 때 장치마다 키와 인증서. 클라우드와 서로 인증(mTLS), 유출되면 그 장치만 폐기</li>
+<li>지금 보드에는 키 전용 보안 칩이 없다. 키는 root 전용 파일, 대량 판매 전에 보안 칩을 검토</li>
+<li>판매판 뷰어: 로컬 로그인, 같은 네트워크에서만, 레지스터 쓰기 같은 개발 기능은 뺀다</li>
+<li>업데이트는 서명된 이미지만, 실패하면 이전 판으로</li>
+<li>SSH, 자동 로그인 콘솔은 닫는다. 기본 비밀번호를 두지 않는다</li></ul></div>
+<div class="card"><h3><i class="sw o"></i> 서비스와 사용자</h3><ul>
+<li>메일 + 비밀번호 + 2단계 인증, 엔터프라이즈는 SSO(SAML, OIDC)</li>
+<li>역할: 관리자, 연구자(조작), 관찰자(보기), 기간 제한 공유 링크(보기)</li>
+<li>전송은 TLS 1.2 이상, 저장은 키 관리 서비스로 암호화</li>
+<li>모든 조작을 감사 기록에, 이상 접속은 알림</li>
+<li>출시 전 외부 모의 해킹 한 번, 그 뒤 해마다</li></ul></div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">06 · 규제</p>
+<h2>언제 무엇이 걸리는가</h2>
+<table class="t t18">
+<tr><th style="width:250px">규제</th><th style="width:330px">해당하는 때</th><th>할 일</th></tr>
+<tr><td>개인정보 보호법</td><td>사용자 계정을 받는 순간</td><td>처리방침, 클라우드 사업자 위탁 고지, 파기 절차. 데이터는 국내 리전</td></tr>
+<tr><td>ISMS 인증</td><td>정보통신서비스 매출 100억 원 이상 또는 일평균 이용자 100만 명 이상(전년도)</td><td>당장은 의무가 아니다. 엔터프라이즈 고객이 요구하면 자율 인증</td></tr>
+<tr><td>CSAP</td><td>공공기관에 SaaS를 팔 때</td><td>간편(하, 3년) 또는 표준(중, 5년). 첫 공공 계약 6개월 전에 시작</td></tr>
+<tr><td>의료기기(디지털의료제품법)</td><td>진단·치료 목적으로 팔거나 광고할 때</td><td>연구용으로만 팔고 그렇게 표시. 진단 기능은 식약처 질의 뒤 별도 과제</td></tr>
+<tr><td>해외 개인정보법(GDPR 등)</td><td>해외에 팔 때</td><td>그 지역 리전에 따로 배포</td></tr>
+</table>
+<p class="note">ISMS 기준은 KISA 안내 페이지(2026-05-14 수정판), CSAP 등급은 AWS 준수 페이지와 2023년 보도에서 가져왔다. 의료기기 해당 여부는 일반론이다.</p>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">07 · 제공 형태</p>
+<h2>세 형태, 같은 컨테이너 이미지</h2>
+<table class="t t18">
+<tr><th style="width:150px">항목</th><th>공용 SaaS</th><th>엔터프라이즈 전용</th><th>온프레미스</th></tr>
+<tr><td>도는 곳</td><td>우리 AWS 계정(공공은 국내 클라우드)</td><td>고객 전용 VPC(우리 계정 또는 고객 계정)</td><td>고객 서버실, 인터넷 없이도</td></tr>
+<tr><td>데이터 분리</td><td>행 수준 보안</td><td>DB와 저장소를 따로</td><td>고객 안에만</td></tr>
+<tr><td>로그인</td><td>메일 + 2단계 인증</td><td>SSO, 고객 보안 정책</td><td>고객 디렉터리(AD, LDAP)</td></tr>
+<tr><td>업데이트</td><td>우리가 수시로</td><td>고객과 정한 시간에</td><td>고객이 분기별 패키지를 설치</td></tr>
+<tr><td>운영 책임</td><td>우리</td><td>우리</td><td>고객 IT, 우리는 기술 지원</td></tr>
+<tr><td>맞는 고객</td><td>연구실, 교육</td><td>기업 QA, 큰 연구소</td><td>망분리 기관, 병원, 반도체</td></tr>
+<tr><td>계약</td><td>월·연 구독</td><td>연 계약, 가용성 99.9%</td><td>라이선스 + 연 유지보수</td></tr>
+<tr><td>우리 부담</td><td>낮음</td><td>고객마다 고정 인프라</td><td>설치, 판 관리, 현장 지원</td></tr>
+</table>
+<p class="note">온프레미스: 장치 50대까지는 서버 한 대에 Docker Compose, 그보다 크면 고객 Kubernetes에 Helm. 인터넷이 없는 곳은 업데이트와 라이선스 키를 서명된 파일로 전한다.</p>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">08 · 비용</p>
+<h2>장치 1대의 월 비용은 약 $3, 대부분 원격 보기 전송료</h2>
+<div class="k2 w64">
+<table class="t">
+<tr><th style="width:190px">항목</th><th class="c">보통 사용</th><th class="c">많이 사용</th></tr>
+<tr><td>가정</td><td>하루 30장, 썸네일 + 분석 JPEG만, 12개월 보관, 원격 보기 월 20시간</td><td>5분마다 24시간 촬영, 원본까지, 3개월 보관, 원격 보기 월 60시간</td></tr>
+<tr><td>저장(S3)</td><td class="n">9.1 GB · $0.23</td><td class="n">102.5 GB · $2.56</td></tr>
+<tr class="hl"><td>원격 보기 전송</td><td class="n">17.2 GB · $2.17</td><td class="n">51.6 GB · $6.50</td></tr>
+<tr><td>사진 내려받기</td><td class="n">2 GB · $0.25</td><td class="n">5 GB · $0.63</td></tr>
+<tr><td>장치 연결(10초마다)</td><td class="n">$0.32</td><td class="n">$0.32</td></tr>
+<tr><td><b>합계</b></td><td class="n"><b>$2.96</b> (약 4,100원)</td><td class="n"><b>$10.01</b> (약 14,000원)</td></tr>
+</table>
+<div class="stack stats sm">
+<div><p class="num o">$1.20/h</p><p class="lbl">지금 화면(PNG 0.8 MB × 3.4장/s)을 그대로 보낼 때 전송료</p></div>
+<div><p class="num">$0.11/h</p><p class="lbl">흑백 JPEG 약 120 KB × 2장/s(0.86 GB/h)로 바꿨을 때</p></div>
+<p class="note">1달러 = 1,400원, 부가세 빼고. 전송 GB당 $0.126.</p>
+</div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">08 · 비용</p>
+<h2>기본 플랫폼은 월 약 57만 원, 연구실 요금제 36대부터 넘는다</h2>
+<div class="k2">
+<table class="t t18">
+<tr><th>기본 플랫폼(장치 수와 무관)</th><th class="c">월</th></tr>
+<tr><td>RDS PostgreSQL db.t4g.medium, Multi-AZ</td><td class="n">$148</td></tr>
+<tr><td>DB 저장 100 GB gp3(Multi-AZ는 2배로 가정)</td><td class="n">$26</td></tr>
+<tr><td>Fargate ARM 4개, 각 1 vCPU · 2 GB</td><td class="n">$133</td></tr>
+<tr><td>로드밸런서, 감시, 백업, 메일(가정)</td><td class="n">$100</td></tr>
+<tr class="hl"><td><b>합계</b></td><td class="n"><b>$407</b> · 약 57만 원</td></tr>
+</table>
+<div class="stack">
+<div class="formula"><div class="frac"><p>570,000원</p><p>20,000원 − 4,100원</p></div><span>≈ 36대</span></div>
+<p class="small">연구실 요금제(장치당 월 2만 원)에서 장치 한 대가 남기는 돈은 약 15,900원이다. 약 36대부터 기본 플랫폼 비용을 넘는다.</p>
+<p class="small">가장 큰 비용은 인건비다. 개발·운영 인원은 이 계산에 없다.</p>
+</div>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">08 · 가격</p>
+<h2>요금제 가설: 원격 보기 시간을 요금제에 넣는다</h2>
+<table class="t t18">
+<tr><th style="width:230px">요금제</th><th style="width:330px">가격(가설)</th><th>들어 있는 것</th></tr>
+<tr><td>장치만</td><td>무료(하드웨어에 포함)</td><td>장치 웹 뷰어, 장치 안 기록. 지금 제품 그대로</td></tr>
+<tr><td>연구실</td><td>장치당 월 2만 원</td><td>원격 보기 월 30시간, 보관 50 GB, 사용자 5명, 공유 링크</td></tr>
+<tr><td>팀</td><td>장치당 월 4만 원</td><td>사용자 무제한, 프로젝트 권한, 알림, 보고서, API</td></tr>
+<tr><td>엔터프라이즈 전용</td><td>연 2,400만 원부터(장치 20대 포함)</td><td>전용 VPC, SSO, 감사 기록 내보내기, 가용성 99.9%</td></tr>
+<tr><td>온프레미스</td><td>라이선스 3,000만 원부터 + 연 유지보수 18%</td><td>설치 패키지, 분기별 업데이트, 기술 지원</td></tr>
+</table>
+<div class="banner">전송료가 원격 보기 시간에 비례하니, 시간 한도를 요금제에 넣어야 <b>많이 쓰는 고객이 손해를 만들지 않는다.</b> 가격은 고객 인터뷰로 확인할 가설이다.</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">08 · 일정</p>
+<h2>6개월 기반 개발, 6개월 베타, 2027년 12월 유료 출시</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 1136 350" role="img" aria-label="추진 일정: 2026년 12월부터 2027년 12월 유료 출시까지" font-family="inherit"><line x1="340.0" x2="340.0" y1="44" y2="300" stroke="#E2E1DB"/><text x="340.0" y="34" text-anchor="middle" font-size="15" fill="#5F6878">12</text><line x1="388.5" x2="388.5" y1="44" y2="300" stroke="#E2E1DB"/><text x="388.5" y="34" text-anchor="middle" font-size="15" fill="#5F6878">1</text><line x1="437.1" x2="437.1" y1="44" y2="300" stroke="#E2E1DB"/><text x="437.1" y="34" text-anchor="middle" font-size="15" fill="#5F6878">2</text><line x1="480.9" x2="480.9" y1="44" y2="300" stroke="#E2E1DB"/><text x="480.9" y="34" text-anchor="middle" font-size="15" fill="#5F6878">3</text><line x1="529.4" x2="529.4" y1="44" y2="300" stroke="#E2E1DB"/><text x="529.4" y="34" text-anchor="middle" font-size="15" fill="#5F6878">4</text><line x1="576.4" x2="576.4" y1="44" y2="300" stroke="#E2E1DB"/><text x="576.4" y="34" text-anchor="middle" font-size="15" fill="#5F6878">5</text><line x1="624.9" x2="624.9" y1="44" y2="300" stroke="#E2E1DB"/><text x="624.9" y="34" text-anchor="middle" font-size="15" fill="#5F6878">6</text><line x1="671.9" x2="671.9" y1="44" y2="300" stroke="#E2E1DB"/><text x="671.9" y="34" text-anchor="middle" font-size="15" fill="#5F6878">7</text><line x1="720.5" x2="720.5" y1="44" y2="300" stroke="#E2E1DB"/><text x="720.5" y="34" text-anchor="middle" font-size="15" fill="#5F6878">8</text><line x1="769.0" x2="769.0" y1="44" y2="300" stroke="#E2E1DB"/><text x="769.0" y="34" text-anchor="middle" font-size="15" fill="#5F6878">9</text><line x1="816.0" x2="816.0" y1="44" y2="300" stroke="#E2E1DB"/><text x="816.0" y="34" text-anchor="middle" font-size="15" fill="#5F6878">10</text><line x1="864.5" x2="864.5" y1="44" y2="300" stroke="#E2E1DB"/><text x="864.5" y="34" text-anchor="middle" font-size="15" fill="#5F6878">11</text><line x1="911.5" x2="911.5" y1="44" y2="300" stroke="#E2E1DB"/><text x="911.5" y="34" text-anchor="middle" font-size="15" fill="#5F6878">12</text><line x1="960.0" x2="960.0" y1="44" y2="300" stroke="#E2E1DB"/><text x="960.0" y="34" text-anchor="middle" font-size="15" fill="#5F6878">1</text><text x="340.0" y="12" text-anchor="middle" font-size="13" fill="#5F6878">2026</text><text x="388.5" y="12" text-anchor="middle" font-size="13" fill="#5F6878">2027</text><text x="960.0" y="12" text-anchor="middle" font-size="13" fill="#5F6878">2028</text><line x1="340" x2="960" y1="44" y2="44" stroke="#9AA3B2" stroke-width="1.5"/><line x1="911.5" x2="911.5" y1="44" y2="300" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 5"/><text x="0" y="79" font-size="17" fill="#1B2333">기반 개발</text><line x1="340" x2="340.0" y1="74" y2="74" stroke="#E2E1DB"/><rect x="340.0" y="65" width="283.4" height="18" rx="9" fill="#E6EFFA" stroke="#2a78d6" stroke-width="1.5"/><text x="635.4" y="79" font-size="14.5" fill="#5F6878">12월 1일~5월 31일</text><text x="0" y="123" font-size="17" fill="#1B2333">베타 시작</text><line x1="340" x2="624.9" y1="118" y2="118" stroke="#E2E1DB"/><path d="M624.9 108l10 10l-10 10l-10 -10z" fill="#2a78d6"/><text x="640.9" y="123" font-size="14.5" fill="#5F6878">6월 1일</text><text x="0" y="167" font-size="17" fill="#1B2333">베타 운영 (연구실 5~10곳)</text><line x1="340" x2="624.9" y1="162" y2="162" stroke="#E2E1DB"/><rect x="624.9" y="153" width="284.9" height="18" rx="9" fill="#E6EFFA" stroke="#2a78d6" stroke-width="1.5"/><text x="921.9" y="167" font-size="14.5" fill="#5F6878">6월 1일~11월 30일</text><text x="0" y="211" font-size="17" fill="#1B2333">엔터프라이즈 기능 (SSO, 전용 배포)</text><line x1="340" x2="671.9" y1="206" y2="206" stroke="#E2E1DB"/><rect x="671.9" y="197" width="238.0" height="18" rx="9" fill="#E6EFFA" stroke="#2a78d6" stroke-width="1.5"/><text x="921.9" y="211" font-size="14.5" fill="#5F6878">7월 1일~11월 30일</text><text x="0" y="255" font-size="17" fill="#1B2333">온프레미스 패키지</text><line x1="340" x2="769.0" y1="250" y2="250" stroke="#E2E1DB"/><rect x="769.0" y="241" width="189.4" height="18" rx="9" fill="#E6EFFA" stroke="#2a78d6" stroke-width="1.5"/><text x="970.4" y="255" font-size="14.5" fill="#5F6878">9월 1일~12월 31일</text><text x="0" y="299" font-size="17" fill="#1B2333" font-weight="700">유료 출시, 첫 전용 고객</text><line x1="340" x2="911.5" y1="294" y2="294" stroke="#E2E1DB"/><path d="M911.5 284l10 10l-10 10l-10 -10z" fill="#eb6834"/><text x="927.5" y="299" font-size="14.5" fill="#1B2333" font-weight="700">12월 1일</text><text x="0" y="338" font-size="15" fill="#5F6878">출시 관문: 베타 고객 절반 이상이 유료 의향, 장치당 월 클라우드 비용 $5 이하</text></svg></div>
+<p class="cap">기반 개발: 장치 보안 정리(로컬 로그인, 개발 기능 제거), 에이전트, 장치 인증서 발급, AWS 최소 구성, 출시 전 모의 해킹. 국내 클라우드 배포와 CSAP는 첫 공공 계약이 보이면 시작한다.</p>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">결정 · 위험</p>
+<h2>첫 고객군을 먼저 정해야 한다</h2>
+<table class="t t18">
+<tr><th style="width:290px">위험</th><th style="width:330px">영향</th><th>대응</th></tr>
+<tr><td>원격 보기가 가정보다 많음</td><td>전송료가 늘어 마진이 준다</td><td>요금제 시간 한도, 해상도 자동 조절, 직접 연결(WebRTC) 검토</td></tr>
+<tr><td>E850 보드의 수명과 커널</td><td>vendor 5.10 커널과 옛 부트로더라 보안 패치가 어렵다</td><td>에이전트를 보드에 묶지 않아 다른 보드로 옮길 수 있게</td></tr>
+<tr><td>장치 키 유출(보안 칩 없음)</td><td>누군가 장치를 사칭</td><td>장치별 인증서 즉시 폐기, 대량 판매 전 보안 칩</td></tr>
+<tr><td>CSAP에 드는 시간과 비용</td><td>공공 진입이 늦어진다</td><td>첫 공공 계약 6개월 전에 시작</td></tr>
+<tr><td>오픈소스 라이선스 변경</td><td>온프레미스 패키지에 못 넣는다</td><td>고를 때 라이선스 검토, 대체품 목록</td></tr>
+</table>
+<p class="small"><b>결정할 것:</b> 첫 고객군(사립대 연구실이면 AWS부터, 공공이면 국내 클라우드와 CSAP가 먼저) · 판매와 운영 주체 · 하드웨어에 클라우드 1년 포함 여부 · 인원과 예산 · 진단(의료) 시장에 갈지</p>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">함정</p>
+<h2>잘못 짚을 뻔한 것, 실제로 걸린 것</h2>
+<table class="t t18">
+<tr><th style="width:400px">일</th><th>배운 것</th></tr>
+<tr><td>"보안은 터널이 해 준다"</td><td>터널은 경로만 숨긴다. 주소를 아는 사람에게는 장치 API 전체가 열려 있었다(11.75)</td></tr>
+<tr><td><code>echo 비밀번호 | sudo -S tee 파일</code></td><td>sudo가 표준 입력을 먼저 가져가 비밀번호 파일이 비었다. 임시 파일을 만든 뒤 <code>sudo install</code>로 다시 만들었다(11.110)</td></tr>
+<tr><td>"저장비가 클 것이다"</td><td>저장은 장치당 월 $0.23이다. 돈은 전송, 특히 원격 보기에서 나간다</td></tr>
+<tr><td>클라우드 가격 페이지</td><td>화면은 스크립트로 그려 읽기 어렵다. 공식 가격 목록 JSON(리전별)을 받아 단가를 뽑았다</td></tr>
+<tr><td>"클라우드가 CSAP를 받았으니 끝"</td><td>우리 SaaS도 따로 인증해야 하고, 다루는 자료로 등급이 정해진다</td></tr>
+</table>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">자료</p>
+<h2>저장소와 출처</h2>
+<table class="t t18">
+<tr><th style="width:470px">경로 · 출처</th><th>내용</th></tr>
+<tr><td><code>tools/board/scope/scope.py</code>, <code>scope.html</code></td><td>현미경 웹 뷰어: 실시간, 촬영, 분석, SQLite 기록(<code>scope.db</code>)</td></tr>
+<tr><td><code>tools/board/scope/nginx-scope.conf</code>, <code>e850-scope-tunnel.service</code></td><td>비밀번호 페이지(127.0.0.1:8091)와 임시 터널 서비스</td></tr>
+<tr><td><code>docs/E85096-LINUX510-BOOT.md</code></td><td>기록 11.75(첫 터널), 11.110(비밀번호 + 터널)</td></tr>
+<tr><td><a href="https://aws.amazon.com/ar/compliance/csap/">AWS CSAP 준수 페이지</a></td><td>서울 리전, Low tier group C, 2025-03-26부터 5년</td></tr>
+<tr><td><a href="https://v.daum.net/v/8rcZuFYxXj">ZDNet Korea, CSAP 등급제(2023-02-07)</a></td><td>등급별 대상, 기존 인증의 인정, 유효기간</td></tr>
+<tr><td><a href="https://www.kisa.or.kr/1050602">KISA, ISMS-P 인증 대상</a></td><td>의무 대상 기준</td></tr>
+<tr><td><a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-northeast-2/index.json">AWS 가격 목록 JSON(서울)</a></td><td>S3, AWSDataTransfer, AWSIoT, AmazonRDS, AmazonECS를 같은 꼴의 주소로</td></tr>
+</table>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">과제</p>
+<h2>직접 해 볼 것</h2>
+<ol class="steps" style="font-size:21px">
+<li><b>멱등 업로드:</b> outbox와 재시도로, 1시간 끊겼다 붙은 장치가 사진을 빠짐도 중복도 없이 올리는지 시험을 만들어라</li>
+<li><b>RLS 시험:</b> 테넌트 둘을 만들고, 앱 역할로 상대 테넌트의 행이 0건인지 확인하라. 표 소유자로 접속하면 어떻게 되는가?</li>
+<li><b>원격 보기 전송량:</b> JPEG 품질 50·70·90에서 프레임 바이트를 재고, 시간당 전송료 표를 만들어라</li>
+<li><b>장치 인증서:</b> openssl로 CA, 장치 인증서 둘을 만들고 하나를 폐기했을 때 브로커가 그 장치만 막는지 보여라</li>
+<li><b>견적 채우기:</b> 국내 3사 중 한 곳의 저장·전송·DB 단가를 받아 04장 표의 빈칸을 채우고 손익을 다시 계산하라</li>
+<li><b>온프레미스 한 파일:</b> PostgreSQL, S3 호환 저장소, MQTT 브로커, API를 Docker Compose 한 파일로 띄워라</li>
+</ol>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide dark end">
+<p class="eb">END</p>
+<h2>정리</h2>
+<ul class="take">
+<li><b>원본은 장치에.</b> 사진 원본 3.2 MB, 실시간 원본은 시간당 9.5 GB다. 클라우드에는 기록, 썸네일, 고른 사진, 저해상도 영상만 간다</li>
+<li><b>장치는 밖으로만 연결</b>하고 장치마다 인증서를 쓴다. 임시 터널은 시연용이고, 판매 제품은 사람마다 계정, 허용된 명령만이다</li>
+<li><b>AWS 서울에서 시작</b>하고 표준 부품만 써서, 같은 소프트웨어를 국내 클라우드(CSAP 중)와 온프레미스로 옮긴다</li>
+<li><b>돈은 전송에서 나간다.</b> 장치당 월 약 $3, 기본 플랫폼 월 약 57만 원, 연구실 요금제 약 36대에서 손익이 맞는다</li>
+</ul>
+<p class="big"><b>https://github.com/philipdekim-OnD01/e85096-dvs-bringup</b> · 기록 11.75, 11.110</p>
+<p class="qa">질문</p>
+</section></div>
+</main>
+<script>
+(() => {
+  const root = document.documentElement, frames = [...document.querySelectorAll('.frame')], slides = [...document.querySelectorAll('.slide')];
+  const pos = document.getElementById('pos');
+  let cur = 0;
+  const presenting = () => document.body.classList.contains('present');
+  const fit = () => root.style.setProperty('--s', presenting() ? Math.min(innerWidth / 1280, innerHeight / 720) : Math.min(1, (root.clientWidth - 32) / 1280));
+  const show = i => { cur = Math.max(0, Math.min(frames.length - 1, i)); frames.forEach((f, j) => f.classList.toggle('on', j === cur)); pos.textContent = (cur + 1) + ' / ' + frames.length; };
+  const nearest = () => { let best = 0, d = Infinity; frames.forEach((f, j) => { const r = f.getBoundingClientRect(), dd = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (dd < d) { d = dd; best = j; } }); return best; };
+  const edit = on => slides.forEach(s => s.setAttribute('contenteditable', on ? 'true' : 'false'));
+  function enter(from) { if (document.activeElement) document.activeElement.blur(); document.body.classList.add('present'); edit(false); show(from); fit();
+    if (root.requestFullscreen) root.requestFullscreen().catch(() => {}); }
+  function exit() { document.body.classList.remove('present'); edit(true); fit(); frames[cur].scrollIntoView({ block: 'center' });
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  document.getElementById('play').onclick = () => enter(nearest());
+  document.getElementById('play0').onclick = () => enter(0);
+  addEventListener('keydown', e => {
+    if (!presenting()) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { show(cur + 1); e.preventDefault(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { show(cur - 1); e.preventDefault(); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(frames.length - 1); else if (e.key === 'Escape') exit();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting()) exit(); });
+  document.getElementById('deck').addEventListener('click', e => { if (presenting()) show(cur + (e.clientX > innerWidth / 2 ? 1 : -1)); });
+  addEventListener('resize', fit); fit(); pos.textContent = frames.length + '장';
+  document.getElementById('save').onclick = () => {
+    if (presenting()) exit();
+    frames.forEach(f => f.classList.remove('on'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['<!doctype html>\n' + root.outerHTML], { type: 'text/html' }));
+    a.download = 'SCOPE-CLOUD-LECTURE-20261206.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+})();
+</script>
+</body>
+</html>
