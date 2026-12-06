@@ -245,7 +245,7 @@ table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10p
 <div><b>답</b>값을 하나씩 1비트로 줄이면 무너진다. 묶거나, 비추거나, 나누면 1비트 근처에서도 버틴다는 보고가 쌓이고 있다. 다만 "1비트"를 세는 법이 논문마다 다르다.</div>
 </div>
 <div class="fn"><p class="fh">쉬운 주석</p>
-<p>이 강의는 논문 <b>초록과 검색 요약</b>으로 만들었다. 숫자는 모두 저자가 보고한 값이고, 우리가 직접 재 본 것은 아니다.</p>
+<p>이 강의는 논문 <b>초록과 검색 요약</b>으로 만들었다(CQ와 H1B-KV는 원문 표까지 확인). 숫자는 모두 저자가 보고한 값이고, 우리가 직접 재 본 것은 아니다.</p>
 <p>LLM을 처음 배운다면 3~9장의 기초만 읽어도 뒤의 논문 이야기가 보인다. 모르는 낱말은 각 장 아래 이 상자에 풀어 두었다.</p>
 </div>
 </section></div>
@@ -373,11 +373,11 @@ table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10p
 <div class="card"><h3>② 오차가 쌓인다</h3><p>디코딩은 토큰마다 앞의 모든 K·V를 쓴다. 작은 오차도 긴 문맥에서는 계속 더해진다.</p></div>
 <div class="card"><h3>③ 점수가 민감하다</h3><p>softmax는 점수 차이를 크게 벌린다. K가 조금만 틀려도 '어디를 볼지'가 바뀔 수 있다.</p></div>
 </div>
-<div class="banner">CQ 논문의 표를 인용한 자료에 따르면, LLaMA-7B에서 값을 하나씩 2비트(INT2)로만 줄여도 perplexity가 <b>5.68에서 약 11,779</b>로 무너진다. 그래서 1비트 논문들은 모두 "값 하나씩"이 아닌 다른 길을 찾는다.</div>
+<div class="banner">CQ 논문의 표 1을 보면, LLaMA-7B에서 값을 하나씩 2비트(INT2)로만 줄여도 perplexity가 <b>5.68에서 11,779</b>로 무너진다. 그래서 1비트 논문들은 모두 "값 하나씩"이 아닌 다른 길을 찾는다.</div>
 <div class="fn"><p class="fh">쉬운 주석</p>
 <p><b>perplexity(혼란도):</b> 모델이 다음 토큰을 얼마나 헷갈리는지. 낮을수록 좋다. 5.7은 '약 6개 후보 중에서 고르는 정도'로 생각하면 된다.</p>
 <p><b>채널:</b> 벡터의 한 칸. 헤드 크기 128이면 채널이 128개다.</p>
-<p>위 수치(5.68, 11,779)는 2차 자료에서 옮겼고, 원문 표는 직접 확인하지 않았다.</p>
+<p>수치는 CQ 논문(arXiv v1) 표 1, WikiText-2에서 확인했다.</p>
 <p>키를 채널별로, 값을 토큰별로 묶어야 한다는 관찰은 KIVI 같은 2비트 연구에서 먼저 나왔다(23장).</p>
 </div>
 </section></div>
@@ -389,7 +389,7 @@ table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10p
 <tr><th style="width:190px">숨은 비용</th><th>설명</th><th style="width:430px">예</th></tr>
 <tr><td><b>코드 번호</b></td><td>값 여럿이 번호 하나를 나눠 쓴다</td><td>CQ-8c8b: 채널 8개가 8비트 번호 하나 → 채널당 1비트</td></tr>
 <tr><td><b>묶음 꼬리표</b></td><td>토큰·묶음마다 붙는 스케일, 길이(노름)</td><td>TaSQ 부록 기준: NovaKV 키 1.375비트, 값 1.25비트</td></tr>
-<tr><td><b>FP16 창</b></td><td>최근 토큰 수십~수백 개는 압축하지 않고 둔다</td><td>CQ의 1비트 결과도 최근 토큰 창을 함께 둔다</td></tr>
+<tr><td><b>FP16 창</b></td><td>최근 토큰 수십~수백 개는 압축하지 않고 둔다</td><td>방법마다 다르다. 실험 설정에서 창 크기를 찾는다</td></tr>
 <tr><td><b>코드북</b></td><td>대표값을 모은 표. 보통 층마다 하나를 같이 쓴다</td><td>문맥이 길수록 차지하는 몫이 작아진다</td></tr>
 <tr><td><b>층마다 다른 비트</b></td><td>일부 층만 1비트로 둔다</td><td>AsymKV: 층의 75%까지 1비트</td></tr>
 </table>
@@ -460,19 +460,20 @@ table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10p
 <li><b>누가:</b> Rice 대학(Tianyi Zhang, Jonah Yi, Zhaozhuo Xu, Anshumali Shrivastava). 제목 "KV Cache is 1 Bit Per Channel"</li>
 <li><b>관찰:</b> 한 토큰 안의 채널들은 서로 관련이 있다. 따로따로 양자화하면 정보를 낭비한다</li>
 <li><b>방법:</b> 채널 c개를 묶어 b비트 번호 하나로 적는다(CQ-<i>c</i>c<i>b</i>b)</li>
-<li><b>결과(저자 보고):</b> FP16 대비 처리량 1.4~3.5배, 1비트까지 품질을 '적당히' 유지</li>
+<li><b>결과(저자 보고):</b> FP16 대비 처리량 1.4~3.5배(NeurIPS 초록), 1비트까지 품질을 '적당히(reasonably)' 유지</li>
 </ul>
 <div class="stack">
 <table class="t t18">
-<tr><th>설정</th><th class="n">채널당 비트</th></tr>
-<tr><td>CQ-4c8b</td><td class="n">2</td></tr>
-<tr class="hl"><td><b>CQ-8c8b</b></td><td class="n"><b>1</b></td></tr>
-<tr><td>비교: KVQuant-1b-1%</td><td class="n">1.32~1.35</td></tr>
+<tr><th>설정</th><th class="n">채널당 비트</th><th class="n">PPL</th></tr>
+<tr><td>FP16</td><td class="n">16</td><td class="n">5.68</td></tr>
+<tr><td>CQ-4c8b</td><td class="n">2</td><td class="n">5.97</td></tr>
+<tr class="hl"><td><b>CQ-8c8b</b></td><td class="n"><b>1</b></td><td class="n"><b>8.09</b></td></tr>
+<tr><td>KVQuant-1b-1%</td><td class="n">1.32~1.35</td><td class="n">9.93</td></tr>
 </table>
-<p class="cap">CQ-8c8b가 더 적은 비트로 KVQuant 1비트판보다 품질이 좋다고 보고한다.</p>
+<p class="cap">LLaMA-7b, WikiText-2 perplexity(논문 표 1). 낮을수록 좋다.</p>
 </div>
 </div>
-<div class="banner">1비트 결과는 <b>최근 토큰을 FP16으로 남기는 창</b>과 <b>묶는 채널 수</b>에 따라 달라진다. 제목의 "1비트"는 가장 좋은 설정의 이야기다.</div>
+<div class="banner">1비트에서 5.68 → 8.09: <b>무너지지는 않지만 공짜도 아니다.</b> 2비트(5.97)는 거의 그대로다. 제목의 "1비트"는 "쓸 만하다"는 뜻으로 읽는다.</div>
 <div class="fn"><p class="fh">쉬운 주석</p>
 <p><b>처리량(throughput):</b> 1초에 만들 수 있는 토큰 수. 메모리를 덜 읽으니 빨라진다.</p>
 <p><b>KVQuant:</b> 같은 해 NeurIPS의 다른 KV 양자화 논문. 튀는 값 1%를 따로 저장한다(원문은 이번에 열지 않음).</p>
@@ -591,9 +592,9 @@ table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10p
 <p class="eb">06 · H1B-KV · Self-Indexing</p>
 <h2>키는 1비트 지문으로: 지문으로 '어디를 볼지'까지 고른다</h2>
 <div class="k3">
-<div class="card"><h3>H1B-KV · 2025-10</h3><p>키마다 1비트 지문(무작위 투영의 부호), 값은 4비트. 7B 모델 8K 문맥을 <b>60 MB 아래</b> 캐시로(70배 절감, 저자 보고).</p></div>
+<div class="card"><h3>H1B-KV · 2025-10</h3><p>키마다 256비트 지문(무작위 투영의 부호), 값은 4비트. 7B 모델 8K 문맥 캐시를 4.3 GB에서 <b>58.7 MB</b>로(73배, 저자 보고).</p></div>
 <div class="card"><h3>Self-Indexing KVCache · 2026-03</h3><p>부호 기반 1비트 VQ 번호를 <b>압축</b>과 '어느 토큰을 볼지' 고르는 <b>색인(top-k)</b>에 같이 쓴다. KV 메모리 최대 5배 절감, FlashAttention v2보다 끝단 지연 2배 빠름(저자 보고).</p></div>
-<div class="card hl"><h3>숫자를 직접 따져 보기</h3><p>6장 식으로 LLaMA-2-7B 8K의 FP16 KV는 4 GB다. 값만 4비트로 해도 512 MB이고, KV 헤드 8개인 7B라도 128 MB다. 60 MB가 되려면 토큰을 고르거나 다른 것을 셌을 것이다. <b>본문에서 확인할 것.</b></p></div>
+<div class="card hl"><h3>숫자를 직접 따져 보기</h3><p>본문대로 토큰마다 헤드당 키 256비트 + 값 128 × 4비트면 LLaMA-2-7B 8K는 <b>약 805 MB</b>다. 같은 논문 표의 KIVI 2비트(537.5 MB)는 이 셈과 맞는데, H1B-KV는 값만 세도 537.5 MB라 <b>58.7 MB가 나올 수 없다.</b></p></div>
 </div>
 <div class="banner">이 갈래의 흐름: 1비트 지문은 정확한 점수를 내기보다 <b>"볼 만한 토큰을 빨리 고르는"</b> 데 잘 맞는다.</div>
 <div class="fn"><p class="fh">쉬운 주석</p>
@@ -632,7 +633,7 @@ table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10p
 <h2>논문 14편 비교</h2>
 <table class="t t15">
 <tr><th style="width:200px">논문</th><th>시기 · 학회</th><th>갈래</th><th>1비트 관련 주장(저자 보고)</th><th>볼 점</th></tr>
-<tr><td><b>CQ</b></td><td>2024-05 · NeurIPS 2024</td><td>VQ</td><td>채널 8개를 묶어 채널당 1비트</td><td>최근 토큰 FP16 창</td></tr>
+<tr><td><b>CQ</b></td><td>2024-05 · NeurIPS 2024</td><td>VQ</td><td>채널 8개를 묶어 채널당 1비트</td><td>1비트 PPL 5.68 → 8.09</td></tr>
 <tr><td><b>QJL</b></td><td>2024-06</td><td>부호</td><td>꼬리표 없음, 3비트로 5배 넘게</td><td>부호 비트의 기초</td></tr>
 <tr><td><b>AsymKV</b></td><td>2024-10</td><td>차등</td><td>층의 75%까지 1비트</td><td>층마다 비트가 다름</td></tr>
 <tr><td><b>CalibQuant</b></td><td>2025-02</td><td>차등 · 멀티모달</td><td>그림 토큰 KV 1비트</td><td>멀티모달 전용</td></tr>
@@ -641,7 +642,7 @@ table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10p
 <tr><td><b>NSNQuant</b></td><td>2025-05 · NeurIPS 2025</td><td>VQ</td><td>보정 데이터 없이 1·2비트</td><td>OOD에 강함</td></tr>
 <tr><td><b>CommVQ</b></td><td>2025-06 · ICML 2025</td><td>VQ</td><td>1비트, 8B 128K를 4090 한 장</td><td>코드북 학습(EM)</td></tr>
 <tr><td><b>AnTKV</b></td><td>2025-06</td><td>VQ</td><td>1비트 미만</td><td>기준 토큰은 정밀</td></tr>
-<tr><td><b>H1B-KV</b></td><td>2025-10</td><td>부호</td><td>키 1비트 + 값 4비트, 70배</td><td>60 MB 계산 확인 필요</td></tr>
+<tr><td><b>H1B-KV</b></td><td>2025-10</td><td>부호</td><td>키 지문 + 값 4비트, 73배</td><td>본문대로 세면 약 805 MB</td></tr>
 <tr><td><b>Self-Indexing</b></td><td>2026-03</td><td>부호 VQ</td><td>압축 + top-k 색인, 메모리 5배</td><td>희소 attention</td></tr>
 <tr><td><b>GSRQ</b></td><td>2026-07 · ICML 2026</td><td>VQ</td><td>1비트 미만, LongBench 33.54</td><td></td></tr>
 <tr><td><b>TaSQ</b></td><td>2026-10</td><td>VQ</td><td>1비트에서 긴 추론·검색 유지</td><td>비트 세는 기준이 엄격</td></tr>
@@ -716,7 +717,7 @@ table.t15 { font-size: 15px; line-height: 1.3; } table.t15 td { padding: 3px 10p
 <li><b>부호 지문:</b> numpy로 128차원 무작위 벡터 두 개를 만들고 무작위 방향 m = 64, 256, 1024개로 지문을 만들어, '다른 비트 비율 × 180°'가 실제 각도와 얼마나 맞는지 그려라</li>
 <li><b>값마다 대 묶어서:</b> 같은 데이터에 '채널마다 1비트'와 '8채널 묶어 8비트 k-means'를 해 평균 제곱 오차를 비교하라</li>
 <li><b>비트 다시 세기:</b> CQ나 TaSQ 하나를 골라 번호·꼬리표·코드북·FP16 창을 모두 넣은 원소당 비트를 다시 계산하라</li>
-<li><b>60 MB 찾기:</b> H1B-KV 본문에서 무엇을 셌는지 찾아 18장의 계산과 맞춰 보라</li>
+<li><b>다시 세기:</b> H1B-KV의 작은 모델(12층, 폭 512, 헤드 8개)로 8K 문맥 캐시를 FP16과 H1B-KV 방식으로 계산해, 논문 표 I의 67 MB → 5.3 MB와 비교하라</li>
 </ol>
 <div class="fn"><p class="fh">쉬운 주석</p>
 <p>2번과 3번은 노트북 한 대로 몇 분이면 된다. GPU가 없어도 된다.</p>
