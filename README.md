@@ -96,6 +96,7 @@ AI 수학이나 TabPFN의 다음 단계가 아닙니다. CPU 실행·레지스�
 9. **Mali-G52 GPU를 리눅스에서 살리기**: Android용 커널 드라이버(kbase)만 남은 Exynos850의 GPU에 오픈소스 Mesa(panfrost)를 LD_PRELOAD shim으로 이어 붙입니다. 첫 그림까지의 여섯 가지 고침, KMS 모듈과 GPU X, Firefox·Chrome 가속, 캐시 clean 줄이기와 비동기 제출(YouTube 720p60 약 60 fps), 빠지는 글자의 원인(셰이더 코어 LS 캐시), DVS GPU 뷰어, TFLite GL·NCNN Vulkan 추론과 CPU+GPU 동시 실행까지 다룹니다. [26장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-mali-g52-gpu-driver-lecture-20261206.html)
 10. **연구 설계 · NCNN CPU + GPU 분산 추론**: 제8강·제9강의 측정을 이어, NPU 없는 Exynos850에서 CPU 코어와 Mali-G52를 함께 쓰는 논문 설계. 이득 식 g = r(1 − d_g) − d_c, 선행연구, NCNN 개선 넷, 실험 E0~E7. [설계 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-ncnn-cpu-gpu-paper-design-20261130.html)
 11. **저전력 ARM과 GPU의 AI 성능 최적화**: Load–Calculate–Store와 명령어 파이프라인부터 DVS 교차 실행, NCNN CPU·GPU 협업 추론, 적응형 스케줄러까지 쉽게 연결하는 통합 강의. 실측과 연구 가설을 구분합니다. [21장 편집형 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-arm-gpu-lecture-20261130.html)
+12. **빛이 다녀온 시간으로 거리를 잰다: ToF의 역사, 원리, 1채널 구현**: Fizeau의 톱니바퀴 광속 측정(1849)부터 레이더, 달 거리 측정, PMD·SPAD 칩, 스마트폰 LiDAR까지의 역사와 직접식(dToF)·간접식(iToF) 원리, 거리 모호성, 1/d² 신호와 잡음, 오차의 원인을 설명합니다. 이어 E850 보드4에 TFmini Plus를 USB 직렬로 붙인 실제 구현(외부 커널 모듈, 9바이트 프레임 파서, 웹 제어, 100 Hz에서 σ 1.05 cm), 사람 지나감·머묾 판정과 그 오류 사례, ftdi_sio 인터럽트 폭주와 드라이버 수정을 다룹니다. 장마다 아래에 어려운 용어 주석. [29장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-tof-distance-sensor-lecture-20261206.html)
 
 ### 트랙 C · 온디바이스 AI 및 엣지 실습
 
@@ -248,6 +249,7 @@ AlexNet부터 DenseNet·MobileNet의 이미지 분류 구조, YOLO의 실시간 
 | 09 · Mali-G52 GPU 드라이버 개발과 최적화 | [Mali-G52 GPU를 리눅스에서 살리기 · 26장](https://philipdekim-ond01.github.io/obsidian-blog/e850-mali-g52-gpu-driver-lecture-20261206.html) | kbase 위 Mesa panfrost shim → 첫 그림까지 여섯 가지 고침 → fb0·KMS 모듈·GPU X → Firefox·Chrome → 캐시 clean 줄이기·비동기 제출 → LS 캐시 flush job → DVS GPU 뷰어·현미경 WebGL2 → TFLite GL·NCNN Vulkan·CPU+GPU 동시 실행 | 16:9 HTML · 26장 · 2026-12-06 |
 | 10 · 연구 설계 | [NCNN CPU + GPU 분산 추론 논문 설계](https://philipdekim-ond01.github.io/obsidian-blog/e850-ncnn-cpu-gpu-paper-design-20261130.html) | 제8강·제9강의 측정을 이어, NPU 없는 Exynos850에서 CPU 코어와 Mali-G52를 함께 쓰는 논문 설계. 이득 식 g = r(1 − d_g) − d_c, 선행연구, NCNN 개선 넷, 실험 E0~E7 | 문서 HTML · 2026-11-30 |
 | 11 · ARM·GPU AI 성능 최적화 | [저전력 ARM과 GPU의 AI 성능 최적화 · 21장](https://philipdekim-ond01.github.io/obsidian-blog/e850-arm-gpu-lecture-20261130.html) | Load–Calculate–Store → CPU 파이프라인 → A55/A78AE 실행 구조 → DVS 명령어 교차 실행 → NCNN CPU·GPU 협업과 손익분기점 → 스케줄러 및 실험 설계. 실측·예측·연구 목표 구분. 김임환 교수 · 삼성전자(주) DS산학교수실 | 16:9 편집형 HTML · 21장 · 2026-11-30 |
+| 12 · ToF 거리 센서 | [빛이 다녀온 시간으로 거리를 잰다 · 29장](https://philipdekim-ond01.github.io/obsidian-blog/e850-tof-distance-sensor-lecture-20261206.html) | 역사(Fizeau 1849 → 레이더 → 달 거리 → PMD·SPAD → LiDAR) → d = c·Δt/2 → 직접식 히스토그램·간접식 4위상 → 거리 모호성·두 주파수 → 1/d² 신호·잡음·오차 → TFmini Plus 프레임·명령·파서 → E850 USB 직렬 경로와 외부 모듈 → 측정 분포 → 지나감·머묾 판정과 오류 사례 → USB 인터럽트 폭주와 ftdi_sio 수정. 장마다 용어 주석 | 16:9 HTML · 29장 · 2026-12-06 |
 
 강의 중 특히 `MRC p15, 0, r0, c12, c0, 0`은 CP15의 VBAR 값을 r0로 읽는 명령이라는 점을 레지스터 맵으로 설명합니다. `r15(PC)`와 `p15(CP15)`는 서로 다른 번호 체계이며, `c12`는 메모리 주소가 아닌 시스템 레지스터 선택 필드입니다. CPU 내부 레지스터 변조 공격과 TrustZone의 보호 범위 및 한계도 구분합니다.
 
@@ -255,12 +257,13 @@ AlexNet부터 DenseNet·MobileNet의 이미지 분류 구조, YOLO의 실시간 
 
 ### E850-96 DVS 실습의 권장 순서
 
-ARM 아키텍처(01) → E850-96의 Device Tree와 드라이버(02) → 리눅스 bring-up(03) → 기능 골라 넣기(04) → 현미경 실험실(05) → DVS 양안 합성(06) → U-Net 층별 풀이(07) → 같은 일을 두 Arm 코어에서 재기(08) → Mali GPU 드라이버 개발과 최적화(09) → NCNN CPU + GPU 연구 설계(10) → ARM·GPU AI 성능 최적화 통합 강의(11) 순서입니다.
+ARM 아키텍처(01) → E850-96의 Device Tree와 드라이버(02) → 리눅스 bring-up(03) → 기능 골라 넣기(04) → 현미경 실험실(05) → DVS 양안 합성(06) → U-Net 층별 풀이(07) → 같은 일을 두 Arm 코어에서 재기(08) → Mali GPU 드라이버 개발과 최적화(09) → NCNN CPU + GPU 연구 설계(10) → ARM·GPU AI 성능 최적화 통합 강의(11) → ToF 거리 센서(12) 순서입니다.
 
 - **01~02 센서 살리기:** CPU·레지스터·캐시의 기초를 배우고, 그 지식으로 DVS 센서와 MIPI 수신을 살립니다.
 - **03~05 쓸 수 있는 보드 만들기:** 리눅스, 골라 넣는 기능, 현미경 실험실로 보드를 실제로 쓰는 시스템으로 만듭니다.
 - **06~07 영상 AI:** 그 위에서 DVS 두 대의 영상을 U-Net으로 합칩니다.
 - **08~11 성능 분석과 연구:** 같은 일을 다른 Arm 코어에서 재어 구조로 설명하고, GPU를 살려 최적화한 뒤, 그 측정을 연구 설계로 잇습니다. 제8강은 제1강의 파이프라인·캐시 개념을 측정값으로 확인하므로, 01을 들었다면 02~07 없이 바로 들어도 됩니다.
+- **12 센서 하나 더:** 빛의 비행 시간으로 거리를 재는 원리를 배우고, 보드에 한 점 거리 센서를 붙여 드라이버·데이터·응용까지 잇습니다. 02~05를 들었다면 바로 들어도 됩니다.
 
 센서 이후의 응용은 [DVS OnDevice AI 웹 실습](https://philipdekim-ond01.github.io/obsidian-blog/dvs-ondevice-ai/)으로 이어집니다. E850 자료는 2026년 11월 6~7일의 실제 Bring-up 사례를 바탕으로, I²C가 되더라도 영상이 오지 않을 수 있다는 점과 MIPI IRQ·CRC 오류를 증거로 분리해 해결하는 과정을 다룹니다. 코드는 설명용 발췌이므로 실제 구현은 강의 마지막 장에 연결된 원본 저장소를 확인하세요.
 
