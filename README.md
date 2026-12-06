@@ -98,6 +98,7 @@ AI 수학이나 TabPFN의 다음 단계가 아닙니다. CPU 실행·레지스�
 11. **저전력 ARM과 GPU의 AI 성능 최적화**: Load–Calculate–Store와 명령어 파이프라인부터 DVS 교차 실행, NCNN CPU·GPU 협업 추론, 적응형 스케줄러까지 쉽게 연결하는 통합 강의. 실측과 연구 가설을 구분합니다. [21장 편집형 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-arm-gpu-lecture-20261130.html)
 12. **빛이 다녀온 시간으로 거리를 잰다: ToF의 역사, 원리, 1채널 구현**: Fizeau의 톱니바퀴 광속 측정(1849)부터 레이더, 달 거리 측정, PMD·SPAD 칩, 스마트폰 LiDAR까지의 역사와 직접식(dToF)·간접식(iToF) 원리, 거리 모호성, 1/d² 신호와 잡음, 오차의 원인을 설명합니다. 이어 E850 보드4에 TFmini Plus를 USB 직렬로 붙인 실제 구현(외부 커널 모듈, 9바이트 프레임 파서, 웹 제어, 100 Hz에서 σ 1.05 cm), 사람 지나감·머묾 판정과 그 오류 사례, ftdi_sio 인터럽트 폭주와 드라이버 수정을 다룹니다. 장마다 아래에 어려운 용어 주석. [29장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-tof-distance-sensor-lecture-20261206.html)
 13. **빈칸이 많은 일, 코어에 어떻게 나눌까 (제11강)**: 희소성(빈칸)이 어디서 오는지(모델의 0, 실행 중 0, DVS 이벤트), 코어 나누기(오케스트레이션)가 무엇인지 쉬운 비유로 시작해, SparOA·SparseDVFS·SANI·PowerInfer-2 등 11편을 두 축 지도에 놓고 비어 있는 칸(이벤트율 × CPU + GPU)과 우리 방법(가설)을 보입니다. 장마다 아래에 쉬운 용어 풀이. [17장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-sparsity-core-orchestration-lecture-20261206.html)
+14. **E850 GPIO 사용법: 온도계와 음파 거리계 붙이기 (제12강)**: "E850에 ADC가 있나?"라는 질문에서 출발합니다. SoC 안의 ADC(12비트 8채널)는 모두 보드 안에서 쓰거나 끊겨 있어 헤더로 나온 핀이 없습니다. 40핀 헤더 지도와 1.8 V 규칙, 1.8 V I2C 온도 센서의 배선과 읽기, HC-SR04 음파 거리계를 레벨 변환기와 GPIO 엣지 시각으로 재는 법, USB-직렬로 붙이는 길을 쉽게 설명합니다. [18장 강의 보기](https://philipdekim-ond01.github.io/obsidian-blog/e850-gpio-sensors-lecture-20261206.html)
 
 ### 트랙 C · 온디바이스 AI 및 엣지 실습
 
@@ -252,6 +253,7 @@ AlexNet부터 DenseNet·MobileNet의 이미지 분류 구조, YOLO의 실시간 
 | 11 · ARM·GPU AI 성능 최적화 | [저전력 ARM과 GPU의 AI 성능 최적화 · 21장](https://philipdekim-ond01.github.io/obsidian-blog/e850-arm-gpu-lecture-20261130.html) | Load–Calculate–Store → CPU 파이프라인 → A55/A78AE 실행 구조 → DVS 명령어 교차 실행 → NCNN CPU·GPU 협업과 손익분기점 → 스케줄러 및 실험 설계. 실측·예측·연구 목표 구분. 김임환 교수 · 삼성전자(주) DS산학교수실 | 16:9 편집형 HTML · 21장 · 2026-11-30 |
 | 12 · ToF 거리 센서 | [빛이 다녀온 시간으로 거리를 잰다 · 29장](https://philipdekim-ond01.github.io/obsidian-blog/e850-tof-distance-sensor-lecture-20261206.html) | 역사(Fizeau 1849 → 레이더 → 달 거리 → PMD·SPAD → LiDAR) → d = c·Δt/2 → 직접식 히스토그램·간접식 4위상 → 거리 모호성·두 주파수 → 1/d² 신호·잡음·오차 → TFmini Plus 프레임·명령·파서 → E850 USB 직렬 경로와 외부 모듈 → 측정 분포 → 지나감·머묾 판정과 오류 사례 → USB 인터럽트 폭주와 ftdi_sio 수정. 장마다 용어 주석 | 16:9 HTML · 29장 · 2026-12-06 |
 | 13 · 희소성을 보고 코어 나눠 쓰기 | [빈칸이 많은 일, 코어에 어떻게 나눌까 · 17장](https://philipdekim-ond01.github.io/obsidian-blog/e850-sparsity-core-orchestration-lecture-20261206.html) | 희소성 세 종류 → 코어 나누기(요리사 8명과 오븐 하나) → 이벤트율 폭주 → 논문 지도(11편) → SparOA·SparseDVFS·SANI·PowerInfer-2 → 이벤트 카메라 쪽 → 이득 식과 우리 자리(가설) → 다음 할 일. 장마다 쉬운 용어 | 16:9 HTML · 17장 · 2026-12-06 |
+| 14 · E850 GPIO 사용법 | [E850 GPIO 사용법: 온도계와 음파 거리계 · 18장](https://philipdekim-ond01.github.io/obsidian-blog/e850-gpio-sensors-lecture-20261206.html) | ADC는 있는데 핀이 없다 → 40핀 헤더 지도·1.8 V 규칙 → I2C 온도 센서(TMP117 등) 배선과 읽기 → HC-SR04 레벨 변환기 배선과 libgpiod 엣지 시각 → USB-직렬. 확인한 것과 안 한 것 구분 | 16:9 편집형 HTML · 2026-12-06 |
 
 강의 중 특히 `MRC p15, 0, r0, c12, c0, 0`은 CP15의 VBAR 값을 r0로 읽는 명령이라는 점을 레지스터 맵으로 설명합니다. `r15(PC)`와 `p15(CP15)`는 서로 다른 번호 체계이며, `c12`는 메모리 주소가 아닌 시스템 레지스터 선택 필드입니다. CPU 내부 레지스터 변조 공격과 TrustZone의 보호 범위 및 한계도 구분합니다.
 

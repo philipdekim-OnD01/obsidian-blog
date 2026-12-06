@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E850 GPIO 사용법 강의</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root { --bg:#FBFBF8; --bg2:#F2F1EB; --navy:#14213D; --ink:#1B2333; --body:#3D4757; --dim:#5F6878; --line:#D8D7CF;
+        --blue:#2a78d6; --blue-soft:#E6EFFA; --orange:#eb6834; --soft:#F3F3EF; --s:1; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #2a2d33; font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px;
+       background: #1d1f24; color: #e6e6e6; font-size: 13px; }
+.bar span { flex: 1 1 260px; }
+.bar button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid #6b6f78; background: #3a3e46; color: #fff; cursor: pointer; }
+.bar b { font-variant-numeric: tabular-nums; }
+#deck { padding: 16px 0 40px; counter-reset: pg; }
+.frame { width: calc(1280px * var(--s)); height: calc(720px * var(--s)); margin: 0 auto 16px; box-shadow: 0 2px 10px rgba(0,0,0,.35); overflow: hidden; }
+.slide { width: 1280px; height: 720px; transform: scale(var(--s)); transform-origin: 0 0; position: relative; overflow: hidden;
+         padding: 50px 72px 78px; background: var(--bg); color: var(--body); display: flex; flex-direction: column; gap: 18px;
+         font-size: 21px; line-height: 1.5; counter-increment: pg; outline: none; }
+.slide:focus-within { box-shadow: inset 0 0 0 3px var(--blue); }
+.slide::before { content: "김임환 · 삼성전자 DS교수실 · E850 DVS 재현 백서"; position: absolute; left: 72px; bottom: 26px; font-size: 16px; color: var(--dim); }
+.slide::after { content: counter(pg); position: absolute; right: 72px; bottom: 26px; font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.slide.cover::before, .slide.cover::after { content: none; }
+h1, h2, h3, p, ul, ol, pre { margin: 0; }
+h2 { font-size: 34px; line-height: 1.25; color: var(--navy); font-weight: 700; letter-spacing: -.01em; }
+h3 { font-size: 22px; line-height: 1.35; color: var(--navy); font-weight: 700; margin-bottom: 8px; }
+.eb { font-size: 16px; font-weight: 700; letter-spacing: .06em; color: var(--blue); margin-bottom: -10px; }
+ul, ol { padding-left: 1.25em; } li + li { margin-top: 8px; }
+.small { font-size: 18px; line-height: 1.5; }
+.cap { font-size: 16px; line-height: 1.45; color: var(--dim); }
+.sub { font-size: 16px; color: var(--dim); font-weight: 400; }
+b { color: var(--ink); }
+code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .86em; background: #ECEBE4; padding: 1px 5px; border-radius: 4px; }
+pre { font: 16px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; background: #ECEBE4; color: var(--ink); padding: 10px 14px; border-radius: 8px; white-space: pre; overflow: hidden; }
+.ref { font-size: .68em; color: var(--blue); vertical-align: super; line-height: 0; margin-left: 2px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 18px; line-height: 1.4; }
+table.t17 { font-size: 17px; } table.t18 { font-size: 18px; } table.t19 { font-size: 19px; }
+table.t20 { font-size: 20px; } table.t20 td { padding: 10px 14px; }
+.lg .card { padding: 26px 28px; } .lg .card p { font-size: 22px; line-height: 1.55; }
+.formula { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 20px; }
+.frac p { text-align: center; padding: 2px 6px; } .frac p + p { border-top: 1.5px solid var(--ink); }
+.notes p { font-size: 18px; line-height: 1.45; }
+.ctitle { font-size: 19px; font-weight: 700; color: var(--navy); }
+svg.lc { display: block; } svg.lc .lg-grid { stroke: #E2E1DB; stroke-width: 1; }
+svg.lc .lg-t { fill: var(--dim); font-size: 16px; font-family: inherit; }
+svg.lc .lg-l { fill: none; stroke: var(--blue); stroke-width: 2.5; } svg.lc .lg-d { fill: var(--blue); stroke: var(--bg); stroke-width: 2; }
+.hb { display: flex; flex-direction: column; gap: 12px; }
+.hb-leg { display: flex; gap: 24px; font-size: 17px; color: var(--body); margin-left: 200px; }
+.hb-leg i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.hb-row { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; }
+.hb-c { font-size: 18px; color: var(--ink); text-align: right; line-height: 1.3; }
+.hb-t { display: flex; flex-direction: column; gap: 3px; border-left: 2px solid #9AA3B2; padding-right: 64px; }
+.hb-b { display: flex; align-items: center; gap: 8px; height: 22px; }
+.hb-b span { display: block; flex-shrink: 0; height: 22px; border-radius: 0 4px 4px 0; }
+.hb-o { background: var(--orange); } .hb-a { background: var(--blue); }
+.hb-b em { font-style: normal; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hb-ax { position: relative; height: 22px; font-size: 16px; color: var(--dim); margin-right: 64px; }
+.hb-ax span { position: absolute; transform: translateX(-50%); }
+th { background: var(--navy); color: #F5F3EE; text-align: left; padding: 8px 12px; font-weight: 600; }
+td { padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hl td { background: var(--blue-soft); }
+td.ai { color: var(--navy); font-weight: 700; background: var(--blue-soft); }
+.k2, .k3, .k4 { display: grid; gap: 22px; }
+.k2 { grid-template-columns: 1fr 1fr; align-items: start; } .k3 { grid-template-columns: repeat(3, 1fr); } .k4 { grid-template-columns: repeat(4, 1fr); }
+.k2.g2 { flex: 1; min-height: 0; grid-template-rows: 1fr 1fr; align-items: stretch; }
+.cols { display: grid; gap: 32px; flex: 1; min-height: 0; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; }
+.card.hl { background: var(--blue-soft); border-color: #B9D2F1; }
+.card.c4 { padding: 18px 18px; font-size: 18px; line-height: 1.5; }
+.fig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; height: 100%; }
+.fig img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fig svg.dg { width: 100%; height: 100%; margin: 0; max-width: none; }
+.fig.strip { flex: 0 0 auto; height: 200px; }
+.banner { background: var(--navy); color: #DCE4F2; border-radius: 12px; padding: 18px 24px; font-size: 20px; }
+.banner b { color: #fff; }
+.stats > div { border-top: 4px solid var(--blue); padding-top: 10px; }
+.stats .num { font-size: 58px; font-weight: 700; color: var(--blue); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stats .num.o { color: #C4501D; } .stats > div:nth-child(2) { border-top-color: var(--orange); }
+.stats .lbl { font-size: 17px; line-height: 1.45; color: var(--body); margin-top: 6px; }
+.stats.sm .num { font-size: 40px; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 22px 48px; margin-top: 10px; }
+.toc > div { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.toc b { grid-row: span 2; font-size: 30px; color: var(--blue); line-height: 1.1; }
+.toc .t { font-size: 24px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+.toc .d { font-size: 17px; color: var(--dim); }
+.kv { display: grid; grid-template-columns: 82px 1fr; gap: 14px; align-items: start; font-size: 19px; }
+.kv .k, p.k { font-size: 16px; font-weight: 700; color: #fff; background: var(--blue); border-radius: 999px; padding: 2px 0; text-align: center; margin-top: 3px; }
+p.k { display: inline-block; padding: 2px 14px; align-self: flex-start; margin: 0 0 -8px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; font-size: 17px; }
+.flow span { border: 1.5px solid #9AA3B2; border-radius: 8px; padding: 4px 10px; background: var(--soft); color: var(--ink); }
+.flow span.z { border-color: var(--blue); background: var(--blue-soft); }
+.flow i { font-style: normal; color: var(--dim); }
+.formula { background: var(--soft); border-radius: 8px; padding: 10px; margin: 10px 0; text-align: center; color: var(--ink); }
+.chips > div { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.4; }
+.chips .v { font-size: 22px; font-weight: 700; color: var(--navy); }
+.steps { font-size: 18px; line-height: 1.5; }
+.steps li + li { margin-top: 14px; }
+.ci .tk { position: relative; height: 18px; background: var(--soft); border-radius: 4px; margin-top: 4px; }
+.ci .z0 { position: absolute; left: 8.33%; top: -3px; bottom: -3px; width: 2px; background: #7D8594; }
+.ci .iv { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--blue); }
+.ci .pt { position: absolute; top: 1px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--navy); border: 2px solid var(--bg); }
+.ci .iv-t { font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ci .axis { font-weight: 400; font-size: 16px; color: #B9C3D6; margin-left: 6px; }
+.gain { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.gbar { display: flex; height: 54px; border-radius: 8px; overflow: hidden; }
+.gbar span { display: block; height: 100%; border-right: 2px solid var(--bg); }
+.gbar span:last-child { border-right: none; }
+.gs1 { background: var(--orange); } .gs2 { background: #9CC2EE; } .gs3 { background: var(--blue); }
+.glab { display: flex; font-size: 17px; line-height: 1.35; }
+.glab p { padding-right: 12px; }
+.glab b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.refs { font-size: 16px; line-height: 1.4; padding-left: 2em; }
+.refs li + li { margin-top: 5px; }
+.dark { background: var(--navy); color: #C9D3E6; }
+.dark h1, .dark h2 { color: #F5F3EE; } .dark .eb { color: #8FB8EE; } .dark b { color: #fff; }
+.dark::before, .dark::after { color: #8D9AB3; }
+.cover { justify-content: center; gap: 22px; padding-left: 96px; }
+.cover h1 { font-size: 60px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; max-width: 720px; }
+.cover .sub { font-size: 24px; color: #C9D3E6; max-width: 640px; line-height: 1.5; }
+.cover .who { margin-top: 26px; border-left: 4px solid var(--orange); padding-left: 18px; }
+.cover .name { font-size: 32px; font-weight: 700; color: #F5F3EE; }
+.cover .org { font-size: 22px; color: #C9D3E6; }
+.cover .date { font-size: 17px; color: #8D9AB3; }
+.eyes { position: absolute; right: 70px; top: 50%; width: 470px; height: 310px; transform: translateY(-50%); }
+.eyes span { position: absolute; top: 0; width: 310px; height: 310px; border-radius: 50%; border: 12px solid; }
+.eyes .e1 { left: 0; border-color: rgba(42,120,214,.9); }
+.eyes .e2 { right: 0; border-color: rgba(235,104,52,.85); }
+.end { justify-content: center; }
+.end h2 { font-size: 40px; }
+.take { font-size: 23px; line-height: 1.5; max-width: 1060px; }
+.take li + li { margin-top: 16px; }
+.qa { margin-top: 18px; font-size: 26px; font-weight: 700; color: #8FB8EE; }
+body.present { background: #000; overflow: hidden; }
+body.present .bar { display: none; }
+body.present #deck { padding: 0; }
+body.present .frame { display: none; margin: 0; box-shadow: none; }
+body.present .frame.on { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+body.present .slide:focus-within { box-shadow: none; }
+.slide { padding-top: 44px; gap: 16px; }
+pre { tab-size: 4; flex-shrink: 0; font-variant-ligatures: none; }
+code { font-variant-ligatures: none; }
+.slide { word-break: keep-all; overflow-wrap: break-word; }
+th code, .dark code, .banner code { background: rgba(255,255,255,.16); color: #fff; }
+.cols > *, .k2 > * { min-width: 0; }
+table.t16 { font-size: 16px; line-height: 1.38; } table.t16 td { padding: 5px 10px; } table.t16 th { padding: 6px 10px; }
+pre.sm { font-size: 13.5px; line-height: 1.42; padding: 8px 12px; }
+pre.xs { font-size: 12.5px; line-height: 1.38; padding: 7px 12px; }
+sup.n { font-size: .6em; color: #C4501D; font-weight: 700; margin-left: 1px; line-height: 0; }
+.dark sup.n { color: #F2A27E; }
+.fn { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; display: grid; grid-template-columns: 1fr 1fr;
+      gap: 2px 28px; font-size: 13.5px; line-height: 1.38; color: var(--dim); }
+.fn.one { grid-template-columns: 1fr; }
+.fn b { color: var(--body); }
+.fn sup.n { margin: 0 3px 0 0; }
+.tg { display: inline-block; font-size: 12.5px; font-weight: 700; line-height: 1.5; padding: 0 7px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--navy); vertical-align: 2px; white-space: nowrap; }
+.tg.o { background: #FBE6DC; color: #8A3412; }
+.lane { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: stretch; }
+.lane > i { font-style: normal; font-size: 30px; color: var(--dim); display: flex; align-items: center; justify-content: center; }
+.lane .card { display: flex; flex-direction: column; gap: 8px; }
+.lane .card .cap { margin-top: auto; }
+table.cores td { padding: 5px 12px; vertical-align: middle; }
+.cb { display: flex; align-items: center; gap: 8px; }
+.cb span { display: block; height: 14px; background: var(--blue); border-radius: 0 3px 3px 0; }
+.cb.o span { background: var(--orange); }
+.cb em { font-style: normal; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+i.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--blue); margin-left: 6px; vertical-align: 0; }
+i.sw.o { background: var(--orange); }
+.flow span small { font-size: 13px; color: var(--dim); }
+.flow span { text-align: center; line-height: 1.3; }
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  body { background: #fff; } .bar { display: none; } #deck { padding: 0; }
+  .frame { width: 1280px !important; height: 720px !important; margin: 0; box-shadow: none; break-after: page; display: block !important;
+           position: static !important; transform: none !important; }
+  .slide { transform: none !important; } .slide:focus-within { box-shadow: none; }
+}
+
+svg.dg { display: block; width: 100%; height: auto; }
+.k2 { grid-template-columns: 1fr 1fr; } .k3 { grid-template-columns: 1fr 1fr 1fr; }
+.cover h1 { max-width: 660px; } .cover .sub { max-width: 620px; }
+.covsum { position: absolute; right: 64px; top: 50%; transform: translateY(-50%); width: 430px; display: flex; flex-direction: column; gap: 16px; }
+.covsum div { border-left: 3px solid #8FB8EE; padding: 2px 0 2px 16px; font-size: 16.5px; line-height: 1.55; color: #C9D3E6; }
+.covsum b { display: block; color: #fff; font-size: 15px; letter-spacing: .06em; margin-bottom: 2px; }
+.card h3 { font-size: 19px; color: var(--ink); margin-bottom: 6px; }
+.card p, .card li { font-size: 17px; line-height: 1.5; }
+.card ul { padding-left: 1.1em; }
+table.t { font-size: 16.5px; line-height: 1.35; } table.t td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { padding: 7px 10px; font-size: 15.5px; }
+table.t td.ok { color: #1f7a3a; font-weight: 700; } table.t td.no { color: #b2401a; font-weight: 700; }
+pre.s { font-size: 14.5px; line-height: 1.45; }
+ul.b { font-size: 19px; line-height: 1.55; padding-left: 1.1em; } ul.b li + li { margin-top: 10px; }
+.flow { font-size: 15px; }
+
+img.shot { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.figbox { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.figbox img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.k2.w64 { grid-template-columns: 1.6fr 1fr; } .k2.w46 { grid-template-columns: 1fr 1.6fr; }
+table.t td.c, table.t th.c { text-align: center; white-space: nowrap; }
+.big { font-size: 26px; line-height: 1.45; }
+.mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+.note { font-size: 15px; color: var(--dim); }
+.pill { display: inline-block; font-size: 14px; font-weight: 700; padding: 1px 10px; border-radius: 999px; background: var(--blue-soft); color: var(--navy); }
+.pill.o { background: #FBE6DC; color: #8A3412; }
+.grow { flex: 1; min-height: 0; }
+table.t.t18 { font-size: 18.5px; } table.t.t18 th { font-size: 16.5px; } table.t.t18 td { padding: 8px 12px; }
+.up .card p, .up .card li { font-size: 19.5px; } .up .card h3 { font-size: 21px; } .up ul.b { font-size: 20.5px; } .up .small { font-size: 19.5px; }
+.hb-c small { display: block; }
+.stats .num { white-space: nowrap; }
+.slide::before { content: "김임환 교수 · 삼성전자 DS 교수실 · E850 GPIO 사용법"; }
+.hdr { display: grid; grid-template-columns: repeat(20, 1fr); grid-auto-rows: 64px; gap: 4px; }
+.pin { border-radius: 6px; border: 1px solid var(--line); background: #fff; font-size: 12px; line-height: 1.2; text-align: center;
+       display: flex; flex-direction: column; justify-content: center; color: var(--ink); padding: 2px 1px; }
+.pin b { font-size: 16px; color: inherit; }
+.pin.gnd { background: #3a3f4a; border-color: #3a3f4a; color: #fff; }
+.pin.v18 { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pin.v5 { background: var(--orange); border-color: var(--orange); color: #fff; }
+.pin.dc { background: #b2401a; border-color: #b2401a; color: #fff; }
+.pin.i2c { background: #DDF0E2; border-color: #8CC79C; }
+.pin.gp { background: var(--blue-soft); border-color: #B9D2F1; }
+.pin.use { box-shadow: inset 0 0 0 3px var(--navy); }
+.pin.use.gnd, .pin.use.v18, .pin.use.v5 { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--navy); }
+.leg { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15.5px; color: var(--body); }
+.leg i { display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--line); }
+.wave { display: block; width: 100%; height: 74px; margin: 4px 0 10px; }
+.wave text { font-size: 13px; fill: var(--dim); font-family: inherit; }
+svg.dg text { font-family: inherit; }
+.warn { background: #FBE6DC; border: 1px solid #F0B79C; color: #6E2A0E; border-radius: 12px; padding: 14px 22px; font-size: 19px; line-height: 1.5; }
+.warn b { color: #8A3412; }
+table.t td.mono, table.t th.mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 15px; }
+.q { font-size: 30px; font-weight: 700; color: var(--navy); border-left: 6px solid var(--orange); padding: 6px 0 6px 20px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="bar"><span>16:9 강의 자료. 슬라이드 글자를 눌러 바로 고칠 수 있습니다. 고친 뒤 "HTML로 저장"을 누르면 고친 판이 내려받아집니다. 발표 중 → ← 또는 화면 좌우를 눌러 넘기고, Esc로 끝냅니다.</span>
+<b id="pos"></b><button id="play0" type="button">처음부터 발표</button><button id="play" type="button">이 장부터 발표</button>
+<button id="save" type="button">HTML로 저장</button><button type="button" onclick="print()">인쇄 · PDF</button></div>
+<main id="deck">
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide dark cover">
+<p class="eb">LECTURE · 2026-12-06</p>
+<h1>E850 GPIO 사용법</h1>
+<p class="sub">"ADC가 있나요?"라는 질문 하나에서 시작해, 40핀 헤더에 온도계와 음파 거리계를 붙이는 법을 처음부터 쉽게</p>
+<div class="who"><p class="name">김임환 교수</p><p class="org">삼성전자 DS 교수실</p><p class="date">bring-up 기록 11.149 · 2026-12-04 보드4에서 확인</p></div>
+<div class="covsum">
+<div><b>질문</b>E850에 연결할 ADC가 있나? 온도계나 음파 탐지기를 GPIO에 연결하고 싶다.</div>
+<div><b>찾은 것</b>ADC는 칩 안에 있다(12비트, 8채널). 그런데 밖으로 나온 핀이 하나도 없다.</div>
+<div><b>답</b>온도계는 I2C 디지털 센서로, 음파 거리계는 GPIO 두 개로 소리가 갔다 온 시간을 잰다. 헤더 신호는 모두 1.8 V다.</div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">00 · 오늘의 질문</p>
+<h2>질문 하나, 답 셋</h2>
+<p class="q">"850에 연결할 ADC가 있나? 온도계나 음파 탐지기를 GPIO에 연결하려고"</p>
+<div class="k3">
+<div class="card"><h3><i class="sw"></i> ADC는 있다</h3><p>Exynos850 칩 안에 12비트, 8채널 ADC가 있다. 리눅스 드라이버도 이미 올라와 있다.</p></div>
+<div class="card"><h3><i class="sw o"></i> 쓸 핀이 없다</h3><p>8채널은 모두 보드 안에서 쓰고 있거나, 칩 밑에서 끊겨 있다. 헤더로 나온 채널이 없다.</p></div>
+<div class="card hl"><h3>그래서 이렇게 한다</h3><p>온도계 → <b>I2C 디지털 센서</b><br>음파 거리계 → <b>GPIO 두 개</b>로 시간 재기</p></div>
+</div>
+<div class="banner">하나만 기억하자: E850 헤더의 신호는 모두 <b>1.8 V</b>다. 3.3 V·5 V 부품은 그대로 꽂지 않는다.</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">01 · 낱말 세 개</p>
+<h2>GPIO, ADC, I2C를 비유로 이해하기</h2>
+<div class="k3">
+<div class="card"><h3>GPIO = 전등 스위치</h3>
+<svg class="wave" viewBox="0 0 300 74" aria-label="켜짐과 꺼짐만 있는 네모 파형"><path d="M0 58 H45 V16 H115 V58 H165 V16 H235 V58 H300" fill="none" stroke="#2a78d6" stroke-width="3"/><text x="122" y="14">1.8 V = 켜짐</text><text x="172" y="72">0 V = 꺼짐</text></svg>
+<p><b>켜짐/꺼짐 두 가지</b>뿐이다. 내보내면 LED를 켜고, 받으면 버튼이 눌렸는지 안다. <b>바뀌는 순간의 시각</b>도 잴 수 있다 → 음파 거리계에 쓴다.</p></div>
+<div class="card"><h3>ADC = 눈금자</h3>
+<svg class="wave" viewBox="0 0 300 74" aria-label="매끈한 전압을 계단 숫자로 바꾼 그림"><path d="M0 64 C80 60 120 12 300 10" fill="none" stroke="#eb6834" stroke-width="2.5" stroke-dasharray="6 4"/><path d="M0 64 H30 V60 H60 V52 H90 V40 H120 V30 H150 V22 H180 V17 H210 V14 H240 V12 H270 V10 H300" fill="none" stroke="#2a78d6" stroke-width="3"/><text x="160" y="54">전압 → 0~4095</text></svg>
+<p>전압이 <b>얼마인지</b>를 숫자로 바꾼다. 12비트면 눈금이 0~4095, 4096칸이다. 서미스터처럼 <b>전압으로 답하는 센서</b>에 필요하다.</p></div>
+<div class="card"><h3>I2C = 단체 대화방</h3>
+<svg class="wave" viewBox="0 0 300 74" aria-label="SCL 박자 선과 SDA 데이터 선"><path d="M40 30 H60 V10 H80 V30 H100 V10 H120 V30 H140 V10 H160 V30 H180 V10 H200 V30 H220 V10 H240 V30 H300" fill="none" stroke="#2a78d6" stroke-width="2.5"/><path d="M40 64 H70 V44 H110 V64 H150 V44 H190 V64 H230 V44 H300" fill="none" stroke="#1f8a4c" stroke-width="2.5"/><text x="0" y="26">SCL</text><text x="0" y="60">SDA</text></svg>
+<p><b>선 두 개</b>(SCL 박자, SDA 데이터)에 센서 여럿을 달고 <b>주소</b>(예: 0x48)로 부른다. 센서가 이미 숫자로 바꿔서 주니 <b>ADC가 필요 없다</b>.</p></div>
+</div>
+<div class="flow">센서가 주는 것: <span>켜짐/꺼짐, 펄스 길이</span><i>→ GPIO</i> <span>전압 크기</span><i>→ ADC</i> <span class="z">이미 숫자</span><i>→ I2C · UART</i></div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide">
+<p class="eb">02 · 40핀 헤더 (저속 확장 커넥터 J5)</p>
+<h2>어느 핀이 무엇인가</h2>
+<p class="cap">윗줄은 홀수 핀(1~39), 아랫줄은 짝수 핀(2~40)이다. 1번 바로 옆이 2번이다. 출처: E850-96 하드웨어 사용자 설명서 v1.12, 14쪽.</p>
+<div class="hdr">
+<div class="pin gnd use"><b>1</b>GND</div><div class="pin"><b>3</b>UART0 CTS</div><div class="pin"><b>5</b>UART0 TX</div><div class="pin"><b>7</b>UART0 RX</div><div class="pin"><b>9</b>UART0 RTS</div><div class="pin"><b>11</b>UART1 TX</div><div class="pin"><b>13</b>UART1 RX</div><div class="pin i2c use"><b>15</b>I2C0 SCL</div><div class="pin i2c use"><b>17</b>I2C0 SDA</div><div class="pin i2c"><b>19</b>I2C1 SCL</div><div class="pin i2c"><b>21</b>I2C1 SDA</div><div class="pin gp use"><b>23</b>GPIO-A</div><div class="pin gp"><b>25</b>GPIO-C</div><div class="pin gp"><b>27</b>GPIO-E</div><div class="pin gp"><b>29</b>GPIO-G</div><div class="pin gp"><b>31</b>GPIO-I</div><div class="pin gp"><b>33</b>GPIO-K</div><div class="pin v18 use"><b>35</b>+1.8 V</div><div class="pin v5 use"><b>37</b>+5 V</div><div class="pin gnd use"><b>39</b>GND</div>
+<div class="pin gnd"><b>2</b>GND</div><div class="pin"><b>4</b>전원 버튼</div><div class="pin"><b>6</b>리셋 버튼</div><div class="pin"><b>8</b>SPI0 CLK</div><div class="pin"><b>10</b>SPI0 MISO</div><div class="pin"><b>12</b>SPI0 CS</div><div class="pin"><b>14</b>SPI0 MOSI</div><div class="pin"><b>16</b>PCM FS</div><div class="pin"><b>18</b>PCM CLK</div><div class="pin"><b>20</b>PCM DO</div><div class="pin"><b>22</b>PCM DI</div><div class="pin gp use"><b>24</b>GPIO-B</div><div class="pin gp"><b>26</b>GPIO-D</div><div class="pin gp"><b>28</b>GPIO-F</div><div class="pin gp"><b>30</b>GPIO-H</div><div class="pin gp"><b>32</b>GPIO-J</div><div class="pin gp"><b>34</b>GPIO-L</div><div class="pin dc"><b>36</b>DC IN</div><div class="pin dc"><b>38</b>DC IN</div><div class="pin gnd"><b>40</b>GND</div>
+</div>
+<div class="leg"><span><i style="background:#3a3f4a"></i>GND</span><span><i style="background:#2a78d6"></i>+1.8 V 전원</span><span><i style="background:#eb6834"></i>+5 V 전원</span><span><i style="background:#b2401a"></i>DC IN (보드 전원 입력)</span><span><i style="background:#DDF0E2"></i>I2C</span><span><i style="background:#E6EFFA"></i>GPIO 12개</span><span><i style="background:#fff;box-shadow:inset 0 0 0 3px #14213D"></i>오늘 쓰는 핀</span></div>
+<div class="k2">
+<div class="card"><h3>오늘 쓰는 핀</h3><p>전원 <b>35번 +1.8 V</b>, <b>37번 +5 V</b>, 접지 <b>1·39번</b><br>온도계 <b>15·17번</b>(I2C0) · 음파 <b>23·24번</b>(GPIO-A, B)</p></div>
+<div class="warn"><b>36·38번은 만지지 않는다.</b> 보드에 전기를 넣는 입구(12~18 V)다. 센서 전원으로 쓰면 센서가 탄다. 4·6번은 전원·리셋 버튼이다.</div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">03 · 규칙 하나</p>
+<h2>E850 핀은 1.8 V로 말한다</h2>
+<div class="k2 w46">
+<svg class="dg" viewBox="0 0 440 410" aria-label="1.8 V, 3.3 V, 5 V 부품 신호 높이 비교">
+<line x1="40" y1="350" x2="430" y2="350" stroke="#9AA3B2" stroke-width="2"/>
+<rect x="60" y="242" width="90" height="108" rx="6" fill="#2a78d6"/>
+<rect x="190" y="152" width="90" height="198" rx="6" fill="#F2A27E"/>
+<rect x="320" y="50" width="90" height="300" rx="6" fill="#eb6834"/>
+<line x1="40" y1="242" x2="430" y2="242" stroke="#14213D" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="40" y="404" font-size="15" fill="#14213D">점선 = E850 핀이 받을 수 있는 높이</text>
+<text x="105" y="232" text-anchor="middle" font-size="20" font-weight="700" fill="#14213D">1.8 V</text>
+<text x="235" y="142" text-anchor="middle" font-size="20" font-weight="700" fill="#14213D">3.3 V</text>
+<text x="365" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#14213D">5 V</text>
+<text x="105" y="374" text-anchor="middle" font-size="16" fill="#3D4757">그대로 OK</text>
+<text x="235" y="374" text-anchor="middle" font-size="16" fill="#3D4757">변환기 필요</text>
+<text x="365" y="374" text-anchor="middle" font-size="16" fill="#3D4757">변환기 필요</text>
+</svg>
+<div class="stack">
+<div class="card"><h3>왜 조심하나</h3><ul>
+<li>"켜짐"의 높이가 부품마다 다르다. E850은 <b>1.8 V</b>, 아두이노 부품은 흔히 <b>5 V</b>, 라즈베리파이 부품은 <b>3.3 V</b>다.</li>
+<li>높은 쪽 → E850: 1.8 V 핀에 5 V가 들어가 <b>칩이 상할 수 있다</b>.</li>
+<li>E850 → 높은 쪽: 1.8 V를 5 V 부품이 <b>켜짐으로 못 알아들을</b> 수 있다.</li></ul></div>
+<div class="card hl"><h3>그래서</h3><p>① 1.8 V에서 도는 센서를 고르거나 ② 사이에 <b>레벨 변환기</b>를 끼운다. 오늘 온도계는 ①, 음파 거리계는 ②다.</p></div>
+</div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">04 · ADC를 찾아보자</p>
+<h2>ADC는 칩 안에 있다</h2>
+<div class="stats k3"><div><p class="num">12비트</p><p class="lbl">0~4095, 4096칸 눈금</p></div><div><p class="num o">8채널</p><p class="lbl">AIN0 ~ AIN7</p></div><div><p class="num">0~1.8 V</p><p class="lbl">기준 전원 AVDD18_GPADC (회로도)</p></div></div>
+<div class="k2">
+<pre class="s">$ ls /sys/bus/iio/devices/
+iio:device0
+$ cat /sys/bus/iio/devices/iio:device0/name
+11c40000.adc
+$ cat /sys/bus/iio/devices/iio:device0/in_voltage0_raw
+1173</pre>
+<div class="card"><h3>읽는 법</h3><p>드라이버 <code>exynos_adc</code>가 이미 올라와 있어서, 파일 하나를 읽으면 숫자가 나온다.</p>
+<div class="formula">전압 ≈ 값 ÷ 4095 × 1.8 V &nbsp;→&nbsp; 1173이면 약 0.52 V</div>
+<p class="note">기준 전압 1.8 V는 회로도에서 본 값이다. 보정은 하지 않았다.</p></div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide">
+<p class="eb">05 · 그런데</p>
+<h2>밖으로 나온 채널이 하나도 없다</h2>
+<div class="k2 w64">
+<svg class="dg" viewBox="0 0 760 420" aria-label="ADC 8채널이 각각 어디에 연결되었는지">
+<rect x="20" y="40" width="200" height="365" rx="12" fill="#14213D"/>
+<text x="92" y="215" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">Exynos850</text>
+<text x="92" y="240" text-anchor="middle" font-size="16" fill="#C9D3E6">ADC</text>
+<text x="745" y="26" text-anchor="end" font-size="15" fill="#5F6878">읽은 값 (보드4)</text>
+<g font-size="15" fill="#fff" text-anchor="end"><text x="210" y="75">AIN0</text><text x="210" y="119">AIN1</text><text x="210" y="163">AIN2</text><text x="210" y="207">AIN3</text><text x="210" y="251">AIN4</text><text x="210" y="295">AIN5</text><text x="210" y="339">AIN6</text><text x="210" y="383">AIN7</text></g>
+<g stroke="#9AA3B2" stroke-width="2.5"><line x1="220" y1="70" x2="330" y2="70"/><line x1="220" y1="202" x2="330" y2="202"/><line x1="220" y1="290" x2="330" y2="290"/><line x1="220" y1="334" x2="330" y2="334"/><line x1="220" y1="378" x2="330" y2="378"/>
+<line x1="220" y1="114" x2="247" y2="114"/><line x1="220" y1="158" x2="247" y2="158"/><line x1="220" y1="246" x2="247" y2="246"/></g>
+<g fill="#2a78d6"><circle cx="330" cy="70" r="6"/><circle cx="330" cy="202" r="6"/><circle cx="330" cy="290" r="6"/><circle cx="330" cy="334" r="6"/><circle cx="330" cy="378" r="6"/></g>
+<g stroke="#b2401a" stroke-width="3.5"><path d="M252 106 l16 16 M268 106 l-16 16"/><path d="M252 150 l16 16 M268 150 l-16 16"/><path d="M252 238 l16 16 M268 238 l-16 16"/></g>
+<g font-size="17" fill="#1B2333"><text x="345" y="76">SoC 온도 서미스터</text><text x="345" y="208">보드 리비전 저항</text><text x="345" y="296">보드 ID 저항</text><text x="345" y="340">이어폰 잭 마이크 단자</text><text x="345" y="384">이어폰 꽂힘 감지</text></g>
+<g font-size="17" fill="#b2401a"><text x="285" y="120">연결 없음</text><text x="285" y="164">연결 없음</text><text x="285" y="252">연결 없음</text></g>
+<g font-size="16" fill="#3D4757" text-anchor="end" font-family="JetBrains Mono, monospace"><text x="745" y="76">1173</text><text x="745" y="120">0</text><text x="745" y="164">0</text><text x="745" y="208">563</text><text x="745" y="252">0</text><text x="745" y="296">830</text><text x="745" y="340">4</text><text x="745" y="384">2787</text></g>
+</svg>
+<div class="stack">
+<div class="card"><h3>파란 점 5개: 이미 쓰는 중</h3><p>보드가 자기 온도, 판 번호, 이어폰을 알아보는 데 쓴다. 센서를 끼워 넣을 수 없다.</p></div>
+<div class="card"><h3>빨간 ✕ 3개: 길이 없다</h3><p>칩 바닥의 작은 볼에서 끝나고 보드에 배선이 없다. 납땜도 할 수 없다.</p></div>
+<div class="card hl"><h3>40핀 헤더에도 없다</h3><p>96Boards 규격의 40핀 헤더에는 원래 ADC 핀이 없다.</p></div>
+</div>
+</div>
+<p class="cap">출처: E850-96 회로도 v1.0(XGPADC_AIN0~7 연결), 보드4에서 2026-12-04에 읽은 값.</p>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">06 · 생각을 바꾸자</p>
+<h2>센서가 무엇으로 답하는지 보고 길을 고른다</h2>
+<table class="t t18">
+<tr><th>센서가 주는 것</th><th>예</th><th>E850에 붙이는 길</th><th>이번 사례</th></tr>
+<tr class="hl"><td><b>숫자</b> (I2C)</td><td>TMP117, SHT40, BME280</td><td>15·17번(I2C0)에 바로 꽂는다</td><td><span class="pill">온도계</span></td></tr>
+<tr class="hl"><td><b>펄스 길이</b></td><td>HC-SR04 음파 거리계</td><td>GPIO 두 개 + 레벨 변환기</td><td><span class="pill">음파 거리계</span></td></tr>
+<tr><td><b>숫자</b> (UART)</td><td>TFmini Plus 레이저 거리계</td><td>USB-직렬 어댑터로 USB 포트에</td><td>보드4에서 동작 중</td></tr>
+<tr><td><b>전압 크기</b> (아날로그)</td><td>서미스터, LM35</td><td>바깥 ADC 칩을 하나 더 달아야 한다</td><td><span class="pill o">피한다</span></td></tr>
+</table>
+<div class="banner">ADC가 꼭 필요한 것은 <b>아날로그 센서뿐</b>이다. 처음부터 <b>숫자로 답하는 센서</b>를 고르면 ADC 걱정이 없어진다.</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">07 · 온도계 ① 고르기</p>
+<h2>1.8 V에서 도는 I2C 온도 센서</h2>
+<table class="t">
+<tr><th>칩</th><th>재는 것</th><th>전원 범위</th><th class="c">1.8 V에 바로</th><th>I2C 주소</th></tr>
+<tr><td><b>TMP117</b></td><td>온도 (정밀)</td><td>1.7 ~ 5.5 V</td><td class="c ok">된다</td><td class="mono">0x48</td></tr>
+<tr><td><b>TMP102</b></td><td>온도</td><td>1.4 ~ 3.6 V</td><td class="c ok">된다</td><td class="mono">0x48</td></tr>
+<tr><td><b>SHT40</b></td><td>온도 · 습도</td><td>1.08 ~ 3.6 V</td><td class="c ok">된다</td><td class="mono">0x44</td></tr>
+<tr><td><b>BME280</b></td><td>온도 · 습도 · 기압</td><td>1.71 ~ 3.6 V</td><td class="c ok">된다</td><td class="mono">0x76 / 0x77</td></tr>
+<tr><td>DS18B20</td><td>온도 (1-Wire)</td><td>3.0 ~ 5.5 V</td><td class="c no">안 된다</td><td>I2C 아님</td></tr>
+<tr><td>LM35, 서미스터</td><td>온도 (전압으로)</td><td>—</td><td class="c no">안 된다</td><td>ADC가 필요</td></tr>
+</table>
+<div class="k2">
+<div class="card"><h3>모듈을 살 때 ①</h3><p>3.3 V 레귤레이터가 달린 모듈은 1.8 V를 넣으면 칩에 그보다 낮은 전압이 가서 안 돌 수 있다. <b>칩 전원(VDD)이 핀으로 바로 나온 모듈</b>을 고른다.</p></div>
+<div class="card"><h3>모듈을 살 때 ②</h3><p>I2C 선의 풀업 저항이 <b>1.8 V에 걸려야</b> 한다. 모듈 전원을 35번(+1.8 V)에서 주면 보통 그렇게 된다.</p></div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">08 · 온도계 ② 연결</p>
+<h2>선 네 가닥이면 끝</h2>
+<div class="k2 w64">
+<svg class="dg" viewBox="0 0 760 330" aria-label="헤더 35, 39, 15, 17번을 센서 VDD, GND, SCL, SDA에 잇는 배선">
+<rect x="20" y="20" width="230" height="290" rx="12" fill="#fff" stroke="#D8D7CF" stroke-width="2"/>
+<rect x="510" y="20" width="230" height="290" rx="12" fill="#fff" stroke="#D8D7CF" stroke-width="2"/>
+<text x="135" y="54" text-anchor="middle" font-size="18" font-weight="700" fill="#14213D">E850 40핀 헤더</text>
+<text x="625" y="54" text-anchor="middle" font-size="18" font-weight="700" fill="#14213D">온도 센서 모듈</text>
+<g stroke-width="5" stroke-linecap="round"><line x1="225" y1="110" x2="535" y2="110" stroke="#d0342c"/><line x1="225" y1="160" x2="535" y2="160" stroke="#333"/><line x1="225" y1="210" x2="535" y2="210" stroke="#d9a400"/><line x1="225" y1="260" x2="535" y2="260" stroke="#1f8a4c"/></g>
+<g fill="#14213D"><circle cx="225" cy="110" r="7"/><circle cx="225" cy="160" r="7"/><circle cx="225" cy="210" r="7"/><circle cx="225" cy="260" r="7"/><circle cx="535" cy="110" r="7"/><circle cx="535" cy="160" r="7"/><circle cx="535" cy="210" r="7"/><circle cx="535" cy="260" r="7"/></g>
+<g font-size="17" fill="#1B2333"><text x="40" y="116"><tspan font-weight="700">35</tspan>  +1.8 V</text><text x="40" y="166"><tspan font-weight="700">39</tspan>  GND</text><text x="40" y="216"><tspan font-weight="700">15</tspan>  I2C0 SCL</text><text x="40" y="266"><tspan font-weight="700">17</tspan>  I2C0 SDA</text>
+<text x="555" y="116">VDD</text><text x="555" y="166">GND</text><text x="555" y="216">SCL</text><text x="555" y="266">SDA</text></g>
+<g font-size="14" fill="#5F6878" text-anchor="middle"><text x="380" y="100">전원</text><text x="380" y="150">접지</text><text x="380" y="200">박자</text><text x="380" y="250">데이터</text></g>
+</svg>
+<div class="stack">
+<div class="card"><h3>순서</h3><ol class="steps">
+<li>보드 전원을 끄고 꽂는다.</li>
+<li>GND(39번)부터 잇는다.</li>
+<li>핀 번호를 한 번 더 센다. 36·38번(DC IN) 옆이니 특히 조심한다.</li>
+<li>전원을 켜고 다음 장처럼 찾아본다.</li></ol></div>
+</div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">09 · 온도계 ③ 읽기</p>
+<h2>찾고, 두 바이트 읽고, 나누면 온도</h2>
+<div class="k2">
+<div class="stack">
+<pre class="s"># 0번 버스를 훑는다 (예상 화면: 48에 센서)
+$ sudo i2cdetect -y 0
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+40: -- -- -- -- -- -- -- -- 48 -- -- -- -- -- -- --
+
+# TMP117의 0번 레지스터(온도)를 2바이트 읽는다
+$ sudo i2ctransfer -y 0 w1@0x48 0x00 r2
+0x0c 0x80</pre>
+<div class="card"><h3>숫자 → 온도</h3><div class="formula">0x0C80 = 3200 &nbsp;→&nbsp; 3200 × 1/128 °C = <b>25.0 °C</b></div><p class="note">TMP117은 1이 1/128 °C(0.0078125 °C)다. 맨 앞 비트가 1이면 영하다.</p></div>
+</div>
+<div class="stack">
+<pre class="s"># temp.py — 깔아야 할 것 없음 (i2c-tools는 이미 있음)
+import subprocess
+
+out = subprocess.check_output(
+    ['i2ctransfer', '-y', '0', 'w1@0x48', '0x00', 'r2'])
+hi, lo = (int(b, 16) for b in out.split())
+raw = hi &lt;&lt; 8 | lo
+if raw &amp; 0x8000:
+    raw -= 1 &lt;&lt; 16        # 영하는 2의 보수
+print(raw * 0.0078125, '°C')</pre>
+<div class="card"><h3>알아 둘 것</h3><ul>
+<li><code>/dev/i2c-*</code>는 <code>i2c</code> 그룹만 연다. <code>sudo usermod -aG i2c $USER</code> 뒤 다시 로그인하면 sudo가 필요 없다.</li>
+<li>리눅스 <code>i2c-0</code>이 15·17번이라는 것은 주소(13830000)로 본 추정이다. 안 보이면 <code>-y 1</code>도 본다.</li></ul></div>
+</div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">10 · 음파 거리계 ① 원리</p>
+<h2>소리를 보내고, 돌아올 때까지 시간을 잰다</h2>
+<svg class="dg" viewBox="0 0 1100 260" aria-label="TRIG 펄스, 40 kHz 소리, ECHO 펄스의 시간 그림">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#14213D"/></marker></defs>
+<g font-size="17" fill="#1B2333" font-weight="700"><text x="0" y="56">TRIG</text><text x="0" y="131">소리</text><text x="0" y="196">ECHO</text></g>
+<g font-size="14" fill="#5F6878"><text x="0" y="76">E850 → 센서</text><text x="0" y="216">센서 → E850</text></g>
+<path d="M120 60 H160 V25 H190 V60 H1090" fill="none" stroke="#7a3fb0" stroke-width="3.5"/>
+<text x="175" y="17" text-anchor="middle" font-size="15" fill="#7a3fb0">10 µs</text>
+<path d="M205 125 l3.125 -15 l6.25 30 l3.125 -15 l3.125 -15 l6.25 30 l3.125 -15 l3.125 -15 l6.25 30 l3.125 -15 l3.125 -15 l6.25 30 l3.125 -15 l3.125 -15 l6.25 30 l3.125 -15 l3.125 -15 l6.25 30 l3.125 -15 l3.125 -15 l6.25 30 l3.125 -15 l3.125 -15 l6.25 30 l3.125 -15" fill="none" stroke="#eb6834" stroke-width="2.5"/>
+<text x="255" y="100" text-anchor="middle" font-size="15" fill="#C4501D">40 kHz 소리 8번</text>
+<path d="M840 125 l3.125 -7 l6.25 14 l3.125 -7 l3.125 -7 l6.25 14 l3.125 -7 l3.125 -7 l6.25 14 l3.125 -7 l3.125 -7 l6.25 14 l3.125 -7 l3.125 -7 l6.25 14 l3.125 -7 l3.125 -7 l6.25 14 l3.125 -7 l3.125 -7 l6.25 14 l3.125 -7 l3.125 -7 l6.25 14 l3.125 -7" fill="none" stroke="#eb6834" stroke-width="2.5" stroke-dasharray="3 2"/>
+<text x="890" y="100" text-anchor="middle" font-size="15" fill="#C4501D">벽에 맞고 돌아온 메아리</text>
+<path d="M120 200 H310 V165 H840 V200 H1090" fill="none" stroke="#1f8a4c" stroke-width="3.5"/>
+<line x1="312" y1="232" x2="838" y2="232" stroke="#14213D" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="575" y="255" text-anchor="middle" font-size="17" fill="#14213D" font-weight="700">ECHO가 켜져 있는 시간 t = 소리가 갔다 온 시간</text>
+</svg>
+<div class="formula" style="font-size:24px">거리 = t × 343 m/s ÷ 2 &nbsp;&nbsp;<span class="sub">(갔다가 돌아왔으니 반으로 나눈다)</span></div>
+<div class="stats sm k3"><div><p class="num">343 m/s</p><p class="lbl">상온에서 소리의 빠르기</p></div><div><p class="num o">58 µs</p><p class="lbl">1 cm 거리일 때 t</p></div><div><p class="num">5.8 ms</p><p class="lbl">1 m 거리일 때 t</p></div></div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">11 · 음파 거리계 ② 연결</p>
+<h2>5 V 센서와 1.8 V 보드 사이에 레벨 변환기</h2>
+<svg class="dg" viewBox="0 0 1100 360" aria-label="헤더, 레벨 변환기, HC-SR04 사이의 배선">
+<defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#14213D"/></marker></defs>
+<rect x="20" y="40" width="250" height="305" rx="12" fill="#fff" stroke="#D8D7CF" stroke-width="2"/>
+<rect x="430" y="118" width="240" height="227" rx="12" fill="#E6EFFA" stroke="#B9D2F1" stroke-width="2"/>
+<rect x="830" y="40" width="250" height="305" rx="12" fill="#fff" stroke="#D8D7CF" stroke-width="2"/>
+<g font-size="18" font-weight="700" fill="#14213D" text-anchor="middle"><text x="145" y="70">E850 40핀 헤더</text><text x="550" y="223">레벨 변환기</text><text x="955" y="70">HC-SR04 (5 V)</text></g>
+<text x="550" y="245" text-anchor="middle" font-size="16" fill="#3D4757">1.8 V ⇄ 5 V</text>
+<g stroke-width="4" fill="none" stroke-linecap="round">
+<path d="M255 95 H845" stroke="#eb6834"/><path d="M760 95 V145 H655" stroke="#eb6834"/>
+<path d="M255 145 H445" stroke="#2a78d6"/>
+<path d="M255 195 H445 M655 195 H845" stroke="#333"/>
+<path d="M255 260 H440" stroke="#7a3fb0" marker-end="url(#sa)"/><path d="M655 260 H840" stroke="#7a3fb0" marker-end="url(#sa)"/>
+<path d="M845 315 H660" stroke="#1f8a4c" marker-end="url(#sa)"/><path d="M445 315 H260" stroke="#1f8a4c" marker-end="url(#sa)"/>
+</g>
+<circle cx="760" cy="95" r="6" fill="#eb6834"/>
+<g fill="#14213D"><circle cx="255" cy="95" r="6"/><circle cx="255" cy="145" r="6"/><circle cx="255" cy="195" r="6"/><circle cx="255" cy="260" r="6"/><circle cx="255" cy="315" r="6"/>
+<circle cx="445" cy="145" r="6"/><circle cx="445" cy="195" r="6"/><circle cx="445" cy="260" r="6"/><circle cx="445" cy="315" r="6"/>
+<circle cx="655" cy="145" r="6"/><circle cx="655" cy="195" r="6"/><circle cx="655" cy="260" r="6"/><circle cx="655" cy="315" r="6"/>
+<circle cx="845" cy="95" r="6"/><circle cx="845" cy="195" r="6"/><circle cx="845" cy="260" r="6"/><circle cx="845" cy="315" r="6"/></g>
+<g font-size="17" fill="#1B2333"><text x="40" y="101"><tspan font-weight="700">37</tspan>  +5 V</text><text x="40" y="151"><tspan font-weight="700">35</tspan>  +1.8 V</text><text x="40" y="201"><tspan font-weight="700">39</tspan>  GND</text><text x="40" y="266"><tspan font-weight="700">23</tspan>  GPIO-A</text><text x="40" y="321"><tspan font-weight="700">24</tspan>  GPIO-B</text>
+<text x="865" y="101">VCC</text><text x="865" y="201">GND</text><text x="865" y="266">TRIG</text><text x="865" y="321">ECHO</text></g>
+<g font-size="15" fill="#3D4757"><text x="460" y="151">LV</text><text x="460" y="201">GND</text><text x="460" y="266">A1</text><text x="460" y="321">A2</text>
+<text x="640" y="151" text-anchor="end">HV</text><text x="640" y="201" text-anchor="end">GND</text><text x="640" y="266" text-anchor="end">B1</text><text x="640" y="321" text-anchor="end">B2</text></g>
+</svg>
+<div class="k2">
+<div class="card"><h3>선 읽는 법</h3><p><span style="color:#7a3fb0">■</span> TRIG: E850이 1.8 V로 보내면 변환기가 5 V로 키운다. <span style="color:#1f8a4c">■</span> ECHO: 센서의 5 V를 변환기가 1.8 V로 낮춘다. 변환기는 TXS0108E처럼 <b>1.8 V 쪽을 지원하는 것</b>을 쓴다.</p></div>
+<div class="warn"><b>ECHO를 24번에 바로 꽂지 않는다.</b> 센서는 5 V로 답한다. 1.8 V 핀에 5 V가 들어가면 칩이 상할 수 있다.</div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">12 · 음파 거리계 ③ 리눅스에서 GPIO 찾기</p>
+<h2>헤더 이름 → 리눅스 번호</h2>
+<div class="k2">
+<table class="t">
+<tr><th class="c">핀</th><th>이름</th><th>칩 안 이름</th><th>리눅스</th></tr>
+<tr class="hl"><td class="c">23</td><td>GPIO-A</td><td class="mono">GPA1[1]</td><td class="mono">gpiochip1 · 1</td></tr>
+<tr class="hl"><td class="c">24</td><td>GPIO-B</td><td class="mono">GPA2[1]</td><td class="mono">gpiochip2 · 1</td></tr>
+<tr><td class="c">25 · 27</td><td>GPIO-C · E</td><td class="mono">GPA1[2] · [3]</td><td class="mono">gpiochip1 · 2, 3</td></tr>
+<tr><td class="c">26 · 28</td><td>GPIO-D · F</td><td class="mono">GPA2[3] · [5]</td><td class="mono">gpiochip2 · 3, 5</td></tr>
+<tr><td class="c">29 · 30</td><td>GPIO-G · H</td><td class="mono">GPA2[6] · [7]</td><td class="mono">gpiochip2 · 6, 7</td></tr>
+<tr><td class="c">31~34</td><td>GPIO-I~L</td><td class="mono">GPA3[0]~[3]</td><td class="mono">gpiochip3 · 0~3</td></tr>
+</table>
+<div class="stack">
+<div class="banner">규칙: <b>GPA<i>n</i>[<i>k</i>] → gpiochip<i>n</i>의 <i>k</i>번</b>. 12개 모두 인터럽트를 받을 수 있는 핀(XEINT)이라 엣지 시각을 잴 수 있다.</div>
+<pre class="s"># 한 번만: 도구 설치 (패키지 3개, 1.6.3)
+$ sudo apt install gpiod python3-libgpiod
+
+# 칩 목록과, 쓰려는 줄이 비어 있는지(unused) 확인
+$ sudo gpiodetect
+$ sudo gpioinfo gpiochip1</pre>
+<div class="card"><h3>알아 둘 것</h3><ul>
+<li>이 커널에는 옛 방식 <code>/sys/class/gpio</code>가 없다. <code>/dev/gpiochip*</code>를 쓴다.</li>
+<li><code>/dev/gpiochip*</code>는 root만 연다(0600). 그래서 <code>sudo</code>로 돌린다.</li></ul></div>
+</div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">13 · 음파 거리계 ④ 코드</p>
+<h2>20줄짜리 거리계</h2>
+<div class="k2">
+<pre class="s">import gpiod, time
+
+trig = gpiod.Chip('gpiochip1').get_line(1)  # GPIO-A, 23번
+echo = gpiod.Chip('gpiochip2').get_line(1)  # GPIO-B, 24번
+trig.request(consumer='sonar',
+             type=gpiod.LINE_REQ_DIR_OUT, default_val=0)
+echo.request(consumer='sonar',
+             type=gpiod.LINE_REQ_EV_BOTH_EDGES)
+
+def edge(kind):                 # 원하는 엣지의 커널 시각(초)
+    while echo.event_wait(nsec=60_000_000):
+        e = echo.event_read()
+        if e.type == kind:
+            return e.sec + e.nsec / 1e9
+
+while True:
+    trig.set_value(1); time.sleep(0.00001); trig.set_value(0)
+    up = edge(gpiod.LineEvent.RISING_EDGE)
+    down = edge(gpiod.LineEvent.FALLING_EDGE)
+    if up and down:
+        print(f'{(down - up) * 34300 / 2:.1f} cm')
+    time.sleep(0.06)</pre>
+<div class="stack">
+<div class="card"><h3>한 줄씩</h3><ol class="steps">
+<li><b>줄 잡기:</b> 23번은 내보내기, 24번은 오르내림을 모두 알리게 한다.</li>
+<li><b>쏘기:</b> TRIG를 잠깐 켰다 끈다(10 µs 넘게).</li>
+<li><b>재기:</b> ECHO가 켜진 시각과 꺼진 시각. 리눅스가 인터럽트에서 찍어 준 시각이라 파이썬이 느려도 정확하다.</li>
+<li><b>바꾸기:</b> 시간 × 34300 cm/s ÷ 2. 60 ms 쉬고 다시.</li></ol></div>
+<p class="note">실행: <code>sudo python3 sonar.py</code>. 함수 이름은 보드와 같은 python3-libgpiod 1.6.3에서 확인했다. 센서가 없어 보드에서 돌려 보지는 않았다. 인터럽트가 늦게 오면 1 cm 안팎 흔들릴 수 있다(재지 않음).</p>
+</div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">14 · 가장 쉬운 길</p>
+<h2>헤더 대신 USB로 붙이기</h2>
+<div class="k2">
+<div class="card hl"><h3>보드4의 실제 예: TFmini Plus 레이저 거리계</h3><ul>
+<li>센서는 UART로 거리를 숫자로 보낸다.</li>
+<li>FT232R USB-직렬 어댑터에 물려 <b>USB-A 포트</b>에 꽂았다 → <code>/dev/ttyUSB0</code>.</li>
+<li>웹 화면 <code>tfmini-web</code>(포트 8093)이 거리를 보여 준다.</li>
+<li>USB는 <b>1.8 V 걱정이 없다</b>. 레벨 변환기도 필요 없다.</li></ul></div>
+<div class="card"><h3>막히는 곳 하나: 드라이버</h3><ul>
+<li>vendor 커널에는 USB-직렬 드라이버가 꺼져 있었다. FT232R용 <code>ftdi_sio</code>를 따로 빌드해 넣었다(<code>modules/usb-serial</code>).</li>
+<li>CH340, CP2102, 아두이노·Pico(CDC-ACM)용 드라이버는 아직 없다. 같은 방법으로 빌드하면 된다.</li>
+<li>USB-A 포트는 USB 호스트 모드일 때 쓴다(데스크톱 이미지의 기본값).</li></ul></div>
+</div>
+<div class="banner">온도도 거리도 <b>USB로 숫자를 보내는 모듈</b>을 쓰면 배선 걱정이 가장 적다. 대신 드라이버가 있는지 먼저 본다.</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">15 · 정직하게</p>
+<h2>확인한 것과 아직 안 한 것</h2>
+<div class="k2">
+<div class="card"><h3><i class="sw"></i> 확인한 것 (보드4, 2026-12-04~06)</h3><ul>
+<li>ADC 드라이버와 8채널 값(<code>iio:device0</code>)</li>
+<li>회로도에서 8채널의 연결, AIN1·2·4는 배선 없음</li>
+<li>설명서의 40핀 표(35번 +1.8 V, 37번 +5 V, 36·38번 DC IN)</li>
+<li><code>gpiochip1~3</code> = GPA1~3, 장치 파일 권한</li>
+<li>python3-libgpiod 1.6.3의 함수 이름, 온도 계산식</li></ul></div>
+<div class="card"><h3><i class="sw o"></i> 아직 안 한 것</h3><ul>
+<li>실제 온도 센서·음파 센서를 꽂아 보기</li>
+<li>GPIO-A~L 중에 다른 드라이버가 이미 잡은 줄이 있는지(<code>gpioinfo</code>, root 필요)</li>
+<li>리눅스 <code>i2c-0</code>이 15·17번이 맞는지(<code>i2cdetect</code>)</li>
+<li>35번 +1.8 V 핀이 줄 수 있는 전류</li>
+<li>음파 거리 오차 재기</li></ul></div>
+</div>
+</section></div>
+
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide dark end">
+<p class="eb">정리</p>
+<h2>E850에 센서를 붙이는 다섯 가지 규칙</h2>
+<ol class="take">
+<li>헤더 신호는 <b>1.8 V</b>다. 3.3 V·5 V 부품은 레벨 변환기를 거친다.</li>
+<li><b>36·38번(DC IN, 12~18 V)</b>은 손대지 않는다. 꽂기 전에 전원을 끄고 GND부터 잇는다.</li>
+<li>ADC는 칩 안에 있지만 <b>쓸 핀이 없다</b>. 아날로그 센서는 피하고, 숫자로 답하는 센서를 고른다.</li>
+<li>온도계는 <b>I2C</b>(15·17번), 음파 거리계는 <b>GPIO 두 개</b>(23·24번)로 시간을 잰다.</li>
+<li>가장 쉬운 길은 <b>USB</b>다. 대신 그 어댑터의 드라이버가 커널에 있는지 먼저 본다.</li></ol>
+<p class="qa">질문 받겠습니다</p>
+</section></div>
+</main>
+<script>
+(() => {
+  const root = document.documentElement, frames = [...document.querySelectorAll('.frame')], slides = [...document.querySelectorAll('.slide')];
+  const pos = document.getElementById('pos');
+  let cur = 0;
+  const presenting = () => document.body.classList.contains('present');
+  const fit = () => root.style.setProperty('--s', presenting() ? Math.min(innerWidth / 1280, innerHeight / 720) : Math.min(1, (root.clientWidth - 32) / 1280));
+  const show = i => { cur = Math.max(0, Math.min(frames.length - 1, i)); frames.forEach((f, j) => f.classList.toggle('on', j === cur)); pos.textContent = (cur + 1) + ' / ' + frames.length; };
+  const nearest = () => { let best = 0, d = Infinity; frames.forEach((f, j) => { const r = f.getBoundingClientRect(), dd = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (dd < d) { d = dd; best = j; } }); return best; };
+  const edit = on => slides.forEach(s => s.setAttribute('contenteditable', on ? 'true' : 'false'));
+  function enter(from) { if (document.activeElement) document.activeElement.blur(); document.body.classList.add('present'); edit(false); show(from); fit();
+    if (root.requestFullscreen) root.requestFullscreen().catch(() => {}); }
+  function exit() { document.body.classList.remove('present'); edit(true); fit(); frames[cur].scrollIntoView({ block: 'center' });
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  document.getElementById('play').onclick = () => enter(nearest());
+  document.getElementById('play0').onclick = () => enter(0);
+  addEventListener('keydown', e => {
+    if (!presenting()) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { show(cur + 1); e.preventDefault(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { show(cur - 1); e.preventDefault(); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(frames.length - 1); else if (e.key === 'Escape') exit();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting()) exit(); });
+  document.getElementById('deck').addEventListener('click', e => { if (presenting()) show(cur + (e.clientX > innerWidth / 2 ? 1 : -1)); });
+  addEventListener('resize', fit); fit(); pos.textContent = frames.length + '장';
+  document.getElementById('save').onclick = () => {
+    if (presenting()) exit();
+    frames.forEach(f => f.classList.remove('on'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['<!doctype html>\n' + root.outerHTML], { type: 'text/html' }));
+    a.download = 'GPIO-LECTURE-20261206.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+})();
+</script>
+</body>
+</html>
