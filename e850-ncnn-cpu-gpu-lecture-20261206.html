@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCNN CPU + GPU 분산 추론 강의</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root { --bg:#FBFBF8; --bg2:#F2F1EB; --navy:#14213D; --ink:#1B2333; --body:#3D4757; --dim:#5F6878; --line:#D8D7CF;
+        --blue:#2a78d6; --blue-soft:#E6EFFA; --orange:#eb6834; --soft:#F3F3EF; --s:1; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #2a2d33; font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px;
+       background: #1d1f24; color: #e6e6e6; font-size: 13px; }
+.bar span { flex: 1 1 260px; }
+.bar button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid #6b6f78; background: #3a3e46; color: #fff; cursor: pointer; }
+.bar b { font-variant-numeric: tabular-nums; }
+#deck { padding: 16px 0 40px; counter-reset: pg; }
+.frame { width: calc(1280px * var(--s)); height: calc(720px * var(--s)); margin: 0 auto 16px; box-shadow: 0 2px 10px rgba(0,0,0,.35); overflow: hidden; }
+.slide { width: 1280px; height: 720px; transform: scale(var(--s)); transform-origin: 0 0; position: relative; overflow: hidden;
+         padding: 50px 72px 78px; background: var(--bg); color: var(--body); display: flex; flex-direction: column; gap: 18px;
+         font-size: 21px; line-height: 1.5; counter-increment: pg; outline: none; }
+.slide:focus-within { box-shadow: inset 0 0 0 3px var(--blue); }
+.slide::before { content: "김임환 · 삼성전자 DS교수실 · E850 DVS 재현 백서"; position: absolute; left: 72px; bottom: 26px; font-size: 16px; color: var(--dim); }
+.slide::after { content: counter(pg); position: absolute; right: 72px; bottom: 26px; font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.slide.cover::before, .slide.cover::after { content: none; }
+h1, h2, h3, p, ul, ol, pre { margin: 0; }
+h2 { font-size: 34px; line-height: 1.25; color: var(--navy); font-weight: 700; letter-spacing: -.01em; }
+h3 { font-size: 22px; line-height: 1.35; color: var(--navy); font-weight: 700; margin-bottom: 8px; }
+.eb { font-size: 16px; font-weight: 700; letter-spacing: .06em; color: var(--blue); margin-bottom: -10px; }
+ul, ol { padding-left: 1.25em; } li + li { margin-top: 8px; }
+.small { font-size: 18px; line-height: 1.5; }
+.cap { font-size: 16px; line-height: 1.45; color: var(--dim); }
+.sub { font-size: 16px; color: var(--dim); font-weight: 400; }
+b { color: var(--ink); }
+code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .86em; background: #ECEBE4; padding: 1px 5px; border-radius: 4px; }
+pre { font: 16px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; background: #ECEBE4; color: var(--ink); padding: 10px 14px; border-radius: 8px; white-space: pre; overflow: hidden; }
+.ref { font-size: .68em; color: var(--blue); vertical-align: super; line-height: 0; margin-left: 2px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 18px; line-height: 1.4; }
+table.t17 { font-size: 17px; } table.t18 { font-size: 18px; } table.t19 { font-size: 19px; }
+table.t20 { font-size: 20px; } table.t20 td { padding: 10px 14px; }
+.lg .card { padding: 26px 28px; } .lg .card p { font-size: 22px; line-height: 1.55; }
+.formula { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 20px; }
+.frac p { text-align: center; padding: 2px 6px; } .frac p + p { border-top: 1.5px solid var(--ink); }
+.notes p { font-size: 18px; line-height: 1.45; }
+.ctitle { font-size: 19px; font-weight: 700; color: var(--navy); }
+svg.lc { display: block; } svg.lc .lg-grid { stroke: #E2E1DB; stroke-width: 1; }
+svg.lc .lg-t { fill: var(--dim); font-size: 16px; font-family: inherit; }
+svg.lc .lg-l { fill: none; stroke: var(--blue); stroke-width: 2.5; } svg.lc .lg-d { fill: var(--blue); stroke: var(--bg); stroke-width: 2; }
+.hb { display: flex; flex-direction: column; gap: 12px; }
+.hb-leg { display: flex; gap: 24px; font-size: 17px; color: var(--body); margin-left: 200px; }
+.hb-leg i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.hb-row { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; }
+.hb-c { font-size: 18px; color: var(--ink); text-align: right; line-height: 1.3; }
+.hb-t { display: flex; flex-direction: column; gap: 3px; border-left: 2px solid #9AA3B2; padding-right: 64px; }
+.hb-b { display: flex; align-items: center; gap: 8px; height: 22px; }
+.hb-b span { display: block; flex-shrink: 0; height: 22px; border-radius: 0 4px 4px 0; }
+.hb-o { background: var(--orange); } .hb-a { background: var(--blue); }
+.hb-b em { font-style: normal; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hb-ax { position: relative; height: 22px; font-size: 16px; color: var(--dim); margin-right: 64px; }
+.hb-ax span { position: absolute; transform: translateX(-50%); }
+th { background: var(--navy); color: #F5F3EE; text-align: left; padding: 8px 12px; font-weight: 600; }
+td { padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hl td { background: var(--blue-soft); }
+td.ai { color: var(--navy); font-weight: 700; background: var(--blue-soft); }
+.k2, .k3, .k4 { display: grid; gap: 22px; }
+.k2 { grid-template-columns: 1fr 1fr; align-items: start; } .k3 { grid-template-columns: repeat(3, 1fr); } .k4 { grid-template-columns: repeat(4, 1fr); }
+.k2.g2 { flex: 1; min-height: 0; grid-template-rows: 1fr 1fr; align-items: stretch; }
+.cols { display: grid; gap: 32px; flex: 1; min-height: 0; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; }
+.card.hl { background: var(--blue-soft); border-color: #B9D2F1; }
+.card.c4 { padding: 18px 18px; font-size: 18px; line-height: 1.5; }
+.fig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; height: 100%; }
+.fig img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fig svg.dg { width: 100%; height: 100%; margin: 0; max-width: none; }
+.fig.strip { flex: 0 0 auto; height: 200px; }
+.banner { background: var(--navy); color: #DCE4F2; border-radius: 12px; padding: 18px 24px; font-size: 20px; }
+.banner b { color: #fff; }
+.stats > div { border-top: 4px solid var(--blue); padding-top: 10px; }
+.stats .num { font-size: 58px; font-weight: 700; color: var(--blue); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stats .num.o { color: #C4501D; } .stats > div:nth-child(2) { border-top-color: var(--orange); }
+.stats .lbl { font-size: 17px; line-height: 1.45; color: var(--body); margin-top: 6px; }
+.stats.sm .num { font-size: 40px; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 22px 48px; margin-top: 10px; }
+.toc > div { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.toc b { grid-row: span 2; font-size: 30px; color: var(--blue); line-height: 1.1; }
+.toc .t { font-size: 24px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+.toc .d { font-size: 17px; color: var(--dim); }
+.kv { display: grid; grid-template-columns: 82px 1fr; gap: 14px; align-items: start; font-size: 19px; }
+.kv .k, p.k { font-size: 16px; font-weight: 700; color: #fff; background: var(--blue); border-radius: 999px; padding: 2px 0; text-align: center; margin-top: 3px; }
+p.k { display: inline-block; padding: 2px 14px; align-self: flex-start; margin: 0 0 -8px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; font-size: 17px; }
+.flow span { border: 1.5px solid #9AA3B2; border-radius: 8px; padding: 4px 10px; background: var(--soft); color: var(--ink); }
+.flow span.z { border-color: var(--blue); background: var(--blue-soft); }
+.flow i { font-style: normal; color: var(--dim); }
+.formula { background: var(--soft); border-radius: 8px; padding: 10px; margin: 10px 0; text-align: center; color: var(--ink); }
+.chips > div { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.4; }
+.chips .v { font-size: 22px; font-weight: 700; color: var(--navy); }
+.steps { font-size: 18px; line-height: 1.5; }
+.steps li + li { margin-top: 14px; }
+.ci .tk { position: relative; height: 18px; background: var(--soft); border-radius: 4px; margin-top: 4px; }
+.ci .z0 { position: absolute; left: 8.33%; top: -3px; bottom: -3px; width: 2px; background: #7D8594; }
+.ci .iv { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--blue); }
+.ci .pt { position: absolute; top: 1px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--navy); border: 2px solid var(--bg); }
+.ci .iv-t { font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ci .axis { font-weight: 400; font-size: 16px; color: #B9C3D6; margin-left: 6px; }
+.gain { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.gbar { display: flex; height: 54px; border-radius: 8px; overflow: hidden; }
+.gbar span { display: block; height: 100%; border-right: 2px solid var(--bg); }
+.gbar span:last-child { border-right: none; }
+.gs1 { background: var(--orange); } .gs2 { background: #9CC2EE; } .gs3 { background: var(--blue); }
+.glab { display: flex; font-size: 17px; line-height: 1.35; }
+.glab p { padding-right: 12px; }
+.glab b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.refs { font-size: 16px; line-height: 1.4; padding-left: 2em; }
+.refs li + li { margin-top: 5px; }
+.dark { background: var(--navy); color: #C9D3E6; }
+.dark h1, .dark h2 { color: #F5F3EE; } .dark .eb { color: #8FB8EE; } .dark b { color: #fff; }
+.dark::before, .dark::after { color: #8D9AB3; }
+.cover { justify-content: center; gap: 22px; padding-left: 96px; }
+.cover h1 { font-size: 60px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; max-width: 720px; }
+.cover .sub { font-size: 24px; color: #C9D3E6; max-width: 640px; line-height: 1.5; }
+.cover .who { margin-top: 26px; border-left: 4px solid var(--orange); padding-left: 18px; }
+.cover .name { font-size: 32px; font-weight: 700; color: #F5F3EE; }
+.cover .org { font-size: 22px; color: #C9D3E6; }
+.cover .date { font-size: 17px; color: #8D9AB3; }
+.eyes { position: absolute; right: 70px; top: 50%; width: 470px; height: 310px; transform: translateY(-50%); }
+.eyes span { position: absolute; top: 0; width: 310px; height: 310px; border-radius: 50%; border: 12px solid; }
+.eyes .e1 { left: 0; border-color: rgba(42,120,214,.9); }
+.eyes .e2 { right: 0; border-color: rgba(235,104,52,.85); }
+.end { justify-content: center; }
+.end h2 { font-size: 40px; }
+.take { font-size: 23px; line-height: 1.5; max-width: 1060px; }
+.take li + li { margin-top: 16px; }
+.qa { margin-top: 18px; font-size: 26px; font-weight: 700; color: #8FB8EE; }
+body.present { background: #000; overflow: hidden; }
+body.present .bar { display: none; }
+body.present #deck { padding: 0; }
+body.present .frame { display: none; margin: 0; box-shadow: none; }
+body.present .frame.on { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+body.present .slide:focus-within { box-shadow: none; }
+.slide { padding-top: 44px; gap: 16px; }
+pre { tab-size: 4; flex-shrink: 0; font-variant-ligatures: none; }
+code { font-variant-ligatures: none; }
+.slide { word-break: keep-all; overflow-wrap: break-word; }
+th code, .dark code, .banner code { background: rgba(255,255,255,.16); color: #fff; }
+.cols > *, .k2 > * { min-width: 0; }
+table.t16 { font-size: 16px; line-height: 1.38; } table.t16 td { padding: 5px 10px; } table.t16 th { padding: 6px 10px; }
+pre.sm { font-size: 13.5px; line-height: 1.42; padding: 8px 12px; }
+pre.xs { font-size: 12.5px; line-height: 1.38; padding: 7px 12px; }
+sup.n { font-size: .6em; color: #C4501D; font-weight: 700; margin-left: 1px; line-height: 0; }
+.dark sup.n { color: #F2A27E; }
+.fn { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; display: grid; grid-template-columns: 1fr 1fr;
+      gap: 2px 28px; font-size: 13.5px; line-height: 1.38; color: var(--dim); }
+.fn.one { grid-template-columns: 1fr; }
+.fn b { color: var(--body); }
+.fn sup.n { margin: 0 3px 0 0; }
+.tg { display: inline-block; font-size: 12.5px; font-weight: 700; line-height: 1.5; padding: 0 7px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--navy); vertical-align: 2px; white-space: nowrap; }
+.tg.o { background: #FBE6DC; color: #8A3412; }
+.lane { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: stretch; }
+.lane > i { font-style: normal; font-size: 30px; color: var(--dim); display: flex; align-items: center; justify-content: center; }
+.lane .card { display: flex; flex-direction: column; gap: 8px; }
+.lane .card .cap { margin-top: auto; }
+table.cores td { padding: 5px 12px; vertical-align: middle; }
+.cb { display: flex; align-items: center; gap: 8px; }
+.cb span { display: block; height: 14px; background: var(--blue); border-radius: 0 3px 3px 0; }
+.cb.o span { background: var(--orange); }
+.cb em { font-style: normal; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+i.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--blue); margin-left: 6px; vertical-align: 0; }
+i.sw.o { background: var(--orange); }
+.flow span small { font-size: 13px; color: var(--dim); }
+.flow span { text-align: center; line-height: 1.3; }
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  body { background: #fff; } .bar { display: none; } #deck { padding: 0; }
+  .frame { width: 1280px !important; height: 720px !important; margin: 0; box-shadow: none; break-after: page; display: block !important;
+           position: static !important; transform: none !important; }
+  .slide { transform: none !important; } .slide:focus-within { box-shadow: none; }
+}
+
+svg.dg { display: block; width: 100%; height: auto; }
+.k2 { grid-template-columns: 1fr 1fr; } .k3 { grid-template-columns: 1fr 1fr 1fr; }
+.cover h1 { max-width: 660px; } .cover .sub { max-width: 620px; }
+.covsum { position: absolute; right: 64px; top: 50%; transform: translateY(-50%); width: 430px; display: flex; flex-direction: column; gap: 16px; }
+.covsum div { border-left: 3px solid #8FB8EE; padding: 2px 0 2px 16px; font-size: 16.5px; line-height: 1.55; color: #C9D3E6; }
+.covsum b { display: block; color: #fff; font-size: 15px; letter-spacing: .06em; margin-bottom: 2px; }
+.card h3 { font-size: 19px; color: var(--ink); margin-bottom: 6px; }
+.card p, .card li { font-size: 17px; line-height: 1.5; }
+.card ul { padding-left: 1.1em; }
+table.t { font-size: 16.5px; line-height: 1.35; } table.t td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { padding: 7px 10px; font-size: 15.5px; }
+table.t td.ok { color: #1f7a3a; font-weight: 700; } table.t td.no { color: #b2401a; font-weight: 700; }
+pre.s { font-size: 14.5px; line-height: 1.45; }
+ul.b { font-size: 19px; line-height: 1.55; padding-left: 1.1em; } ul.b li + li { margin-top: 10px; }
+.flow { font-size: 15px; }
+
+.slide::before { content: "김임환 교수 · 삼성전자 DS 교수실 · NCNN CPU + GPU 분산 추론"; }
+img.shot { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.figbox { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.figbox img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.k2.w64 { grid-template-columns: 1.6fr 1fr; } .k2.w46 { grid-template-columns: 1fr 1.6fr; }
+table.t td.c, table.t th.c { text-align: center; white-space: nowrap; }
+.big { font-size: 26px; line-height: 1.45; }
+.mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+.note { font-size: 15px; color: var(--dim); }
+.pill { display: inline-block; font-size: 14px; font-weight: 700; padding: 1px 10px; border-radius: 999px; background: var(--blue-soft); color: var(--navy); }
+.pill.o { background: #FBE6DC; color: #8A3412; }
+.grow { flex: 1; min-height: 0; }
+table.t.t18 { font-size: 18.5px; } table.t.t18 th { font-size: 16.5px; } table.t.t18 td { padding: 8px 12px; }
+.up .card p, .up .card li { font-size: 19.5px; } .up .card h3 { font-size: 21px; } .up ul.b { font-size: 20.5px; } .up .small { font-size: 19.5px; }
+.hb-c small { display: block; }
+.stats .num { white-space: nowrap; }
+
+.terms { margin-top: auto; border-top: 1.5px solid var(--line); padding-top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px 22px; font-size: 14px; line-height: 1.4; color: var(--dim); }
+.terms > p { grid-column: 1 / -1; font-size: 13px; font-weight: 700; letter-spacing: .05em; color: var(--navy); }
+.terms b { color: var(--ink); margin-right: 4px; }
+.terms:has(> span:nth-of-type(4)) { grid-template-columns: repeat(4, 1fr); }
+.dark .terms { border-top-color: #33415E; color: #A9B6CC; }
+.dark .terms > p, .dark .terms b { color: #fff; }
+.cover .terms { width: 640px; }
+</style>
+</head>
+<body>
+<div class="bar"><span>16:9 강의 자료. 슬라이드 글자를 눌러 바로 고칠 수 있습니다. 고친 뒤 "HTML로 저장"을 누르면 고친 판이 내려받아집니다. 발표 중 → ← 또는 화면 좌우를 눌러 넘기고, Esc로 끝냅니다.</span>
+<b id="pos"></b><button id="play0" type="button">처음부터 발표</button><button id="play" type="button">이 장부터 발표</button>
+<button id="save" type="button">HTML로 저장</button><button type="button" onclick="print()">인쇄 · PDF</button></div>
+<main id="deck">
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide dark cover">
+<p class="eb">LECTURE · 2026-12-06</p>
+<h1>느린 GPU도 이득이 될까</h1>
+<p class="sub">NCNN으로 E850의 CPU 코어 8개와 Mali-G52 GPU를 함께 쓰는 방법, 잰 결과, 그리고 탑 학회 논문 설계</p>
+<div class="who"><p class="name">김임환 교수</p><p class="org">삼성전자 DS 교수실</p><p class="date">bring-up 기록 11.117 · 11.118 · 11.130 · 2026-11-26 ~ 12-06</p></div>
+<div class="covsum">
+<div><b>질문</b>NPU 없는 휴대폰 칩에서 CPU와 GPU에 AI 추론을 나눠 맡기면 빨라지는가?</div>
+<div><b>방법</b>NCNN의 CPU 경로와 Vulkan GPU 경로를 같은 보드에서 따로, 함께 돌려 처리량·클럭·온도를 쟀다.</div>
+<div><b>답</b>지금은 −2~+19%. GPU가 CPU의 열과 메모리를 빼앗기 때문이다. 이를 식 하나로 설명하고, NCNN을 고쳐 이득을 키우는 것이 논문이다.</div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>NCNN</b> 휴대폰용 신경망 추론 엔진(Tencent 공개 소스)</span>
+<span><b>NPU</b> AI 계산만 하는 전용 칩. E850에는 없다</span>
+<span><b>추론</b> 학습이 끝난 모델로 답을 내는 일</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">00 · 순서</p>
+<h2>강의 순서</h2>
+<div class="toc">
+<div><b>01</b><p class="t">왜 이 질문인가</p><p class="d">NPU 없는 휴대폰, NCNN, 우리 보드</p></div>
+<div><b>02</b><p class="t">따로 돌려 보기</p><p class="d">CPU 대 GPU, GPU가 느린 이유</p></div>
+<div><b>03</b><p class="t">함께 돌려 보기</p><p class="d">세 가지 나누는 법, 결과</p></div>
+<div><b>04</b><p class="t">왜 이득이 작은가</p><p class="d">열, 메모리, 드라이버 일</p></div>
+<div><b>05</b><p class="t">식 하나로 정리</p><p class="d">g = r(1 − d_g) − d_c</p></div>
+<div><b>06</b><p class="t">어디에 빈자리가 있나</p><p class="d">칩마다 다른 영역, 선행연구</p></div>
+<div><b>07</b><p class="t">NCNN을 이렇게 고친다</p><p class="d">개선 넷</p></div>
+<div><b>08</b><p class="t">실험과 일정</p><p class="d">E0~E7, 관문, 투고처</p></div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>r</b> GPU 처리량 ÷ CPU 처리량. 1보다 작으면 GPU가 느리다</span>
+<span><b>g</b> 함께 돌렸을 때 CPU만보다 늘어난 몫(이득)</span>
+<span><b>d_c</b> GPU가 도는 동안 CPU가 잃는 몫</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">01 · 왜 이 질문인가</p>
+<h2>많이 팔린 휴대폰 상당수에는 NPU가 없다</h2>
+<div class="k2 grow">
+<div class="stack">
+<div class="card"><h3>Galaxy A12 (2021)</h3><ul class="b">
+<li>2021년 가장 많이 팔린 휴대폰(Omdia, 5,180만 대)</li>
+<li>2021년 판의 칩이 <b>Exynos 850</b>, 우리 보드와 같은 칩이다</li>
+<li>Helio P35 판과 섞여 있어 Exynos 판의 몫은 모른다</li></ul></div>
+<div class="card hl"><h3>이런 칩에 있는 것</h3><p>작은 CPU 코어 8개(Cortex-A55)와 작은 GPU 하나(Mali-G52). AI 전용 칩(NPU)은 없다.</p></div>
+</div>
+<div class="stack">
+<div class="card"><h3>그래서 생기는 질문</h3><p class="big">AI 추론을 CPU에서만 하지 말고 <b>GPU에도 나눠 주면</b> 더 빨라질까?</p></div>
+<div class="card"><h3>쉬운 비유</h3><p>일 잘하는 4인 팀(CPU 4코어)에 손이 느린 도우미(GPU) 한 명을 붙이는 일이다. 도우미가 하는 만큼 더 빨라질 것 같지만, 실제로는 꼭 그렇지 않다. 이 강의는 그 이유를 잰다.</p></div>
+</div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>SoC</b> CPU·GPU·메모리 제어기를 한 칩에 넣은 것</span>
+<span><b>보급형</b> 값싼 휴대폰용 칩. 작은 코어 위주</span>
+<span><b>Cortex-A55</b> Arm의 작고 전력이 적은 CPU 코어(제8강)</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">01 · NCNN</p>
+<h2>NCNN: 휴대폰에서 신경망을 돌리는 엔진</h2>
+<div class="flow"><span>모델 파일<br><small>.param(구조) + .bin(가중치)</small></span><i>→</i><span class="z">Net<br><small>load_param · load_model</small></span><i>→</i><span class="z">Extractor<br><small>input("in0")</small></span><i>→</i><span>층을 차례로 계산<br><small>합성곱, ReLU, …</small></span><i>→</i><span>결과<br><small>extract("out0")</small></span></div>
+<div class="k2">
+<div class="card"><h3><i class="sw"></i> CPU 경로</h3><ul>
+<li>Arm NEON 명령으로 한 번에 여러 수를 계산</li>
+<li>FP16(반 정밀도)으로 빠르게</li>
+<li><code>num_threads = 4</code>: 한 층의 일을 코어 4개가 나눈다(OpenMP)</li></ul></div>
+<div class="card"><h3><i class="sw o"></i> GPU 경로</h3><ul>
+<li><code>use_vulkan_compute = true</code></li>
+<li>층마다 Vulkan 계산 셰이더를 GPU에 보낸다</li>
+<li>입력은 GPU 메모리로 올리고, 결과는 내려받는다</li></ul></div>
+</div>
+<div class="banner">지금의 NCNN은 망 하나를 <b>CPU 아니면 GPU</b>에서 돌린다. 두 쪽을 동시에 쓰는 기능은 없다. 이것을 넓히는 것이 이 연구다.</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>Vulkan</b> GPU에 그림·계산을 시키는 표준 API</span>
+<span><b>OpenMP</b> 한 일을 여러 스레드로 나누는 C/C++ 도구</span>
+<span><b>FP16 · FP32</b> 16비트 · 32비트 실수. 16비트가 빠르고 덜 정확</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">01 · 우리 보드</p>
+<h2>E850: CPU와 GPU가 열과 메모리를 함께 쓴다</h2>
+<div class="k2 grow">
+<div class="stack">
+<div class="flow"><span>CPU0~3<br><small>A55 클러스터 0</small></span><span>CPU4~7<br><small>A55 클러스터 1</small></span><span class="z">Mali-G52<br><small>GPU</small></span></div>
+<div class="flow"><i>↓ 같은 메모리 버스 ↓</i></div>
+<div class="flow"><span>DRAM 하나<br><small>memcpy 3.0 GB/s</small></span><span>칩 하나의 열<br><small>80~86 °C에서 클럭을 내림</small></span></div>
+<p class="cap">CPU와 GPU는 메모리를 따로 갖지 않는다. 같은 DRAM을 나눠 쓰고, 같은 칩 안에서 함께 데워진다.</p>
+</div>
+<div class="stack">
+<div class="card"><h3>GPU 쪽 소프트웨어(직접 만든 것)</h3><ul class="b">
+<li>커널 드라이버: 삼성 vendor <code>mali_kbase</code></li>
+<li>Vulkan 드라이버: Mesa <b>panvk</b>(공개 드라이버, 아직 미완성)</li>
+<li>둘을 잇는 shim(11.82, 11.118)</li></ul></div>
+<div class="card"><h3>못 쓰는 것</h3><p>16비트 계산, subgroup 연산, winograd 합성곱(셰이더 컴파일이 끝나지 않음). 그래서 GPU는 FP32로만 돈다.</p></div>
+</div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>클러스터</b> 함께 묶여 클럭을 같이 바꾸는 코어 묶음</span>
+<span><b>드라이버</b> 하드웨어를 프로그램이 쓰게 해 주는 소프트웨어</span>
+<span><b>winograd</b> 3×3 합성곱의 곱셈 수를 줄이는 계산법</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">02 · 따로 돌려 보기</p>
+<h2>우리 GPU는 CPU 4코어보다 7~13배 느렸다</h2>
+<div class="k2 w64 grow">
+<div class="stack">
+<p class="ctitle">추론 한 번에 걸린 시간(ms, 짧을수록 좋다)</p>
+<div class="hb">
+<div class="hb-leg"><span><i style="background:var(--blue)"></i>CPU NCNN FP16 4코어</span><span><i style="background:var(--orange)"></i>GPU NCNN Vulkan FP32</span></div>
+<div class="hb-row"><p class="hb-c">MobileNetV2</p><div class="hb-t"><div class="hb-b"><span class="hb-a" style="width:3%"></span><em>21</em></div><div class="hb-b"><span class="hb-o" style="width:20.7%"></span><em>145~151</em></div></div></div>
+<div class="hb-row"><p class="hb-c">ResNet18</p><div class="hb-t"><div class="hb-b"><span class="hb-a" style="width:7.1%"></span><em>50</em></div><div class="hb-b"><span class="hb-o" style="width:93.6%"></span><em>655</em></div></div></div>
+<div class="hb-row"><p class="hb-c">YOLO11n-320</p><div class="hb-t"><div class="hb-b"><span class="hb-a" style="width:6.7%"></span><em>47</em></div><div class="hb-b"><span class="hb-o" style="width:57%"></span><em>약 400</em></div></div></div>
+<div class="hb-row"><p class="hb-c"></p><div class="hb-ax"><span style="left:0%">0</span><span style="left:28.6%">200</span><span style="left:57.1%">400</span><span style="left:85.7%">600</span></div></div>
+</div>
+<p class="cap">보드4, CPU4~7에 고정, GPU 1001 MHz(11.118). 출력은 CPU와 소수 넷째 자리까지 같았다.</p>
+</div>
+<div class="stack">
+<div class="card hl"><h3>읽는 법</h3><p>MobileNetV2를 CPU는 1초에 약 45번, GPU는 약 7번 한다. GPU 처리량은 CPU의 16%다(<b>r = 0.16</b>).</p></div>
+<div class="card"><h3>그래도 쓸모</h3><p>GPU가 도는 동안 CPU는 거의 쉰다(ResNet18 GPU 일의 CPU 사용 0.03코어). 남는 CPU를 다른 일에 쓸 수 있다.</p></div>
+</div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>MobileNetV2 · ResNet18</b> 사진 분류 모델(가벼움 · 중간)</span>
+<span><b>YOLO11n</b> 사진 속 물체 위치를 찾는 검출 모델</span>
+<span><b>처리량</b> 1초에 끝내는 추론 수(ips)</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">02 · GPU가 느린 이유</p>
+<h2>GPU는 제 힘의 16%만 쓰고 있었다</h2>
+<div class="k3 stats">
+<div><p class="num">16%</p><p class="lbl">3×3 합성곱 약 6 GFLOPS. 최고치 38 GFLOPS의 16%(ResNet18 층별 측정)</p></div>
+<div><p class="num o">83/91</p><p class="lbl">ResNet18 셰이더 91개 중 83개가 메모리 명령이 계산 명령보다 많다</p></div>
+<div><p class="num">0.99 ms</p><p class="lbl">GPU를 한 번 부를 때마다 드는 고정 비용(제출 4번 + 기다림 + CPU 준비)</p></div>
+</div>
+<div class="k2">
+<div class="card"><h3>스필과 점유</h3><p>큰 셰이더 일부는 레지스터가 모자라 값을 메모리에 내려놓는다(스필). 그러면 스레드를 1개만 띄워, 메모리를 기다리는 동안 할 일이 없다.</p></div>
+<div class="card"><h3>판매 드라이버와의 차이</h3><p>휴대폰 회사가 쓰는 Arm 드라이버는 컴파일러가 성숙하고 16비트 계산을 지원한다. 우리 느림의 상당 부분은 드라이버 몫일 수 있다(다음 장).</p></div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>GFLOPS</b> 1초에 하는 실수 계산 10억 번 단위</span>
+<span><b>셰이더</b> GPU에서 도는 작은 프로그램</span>
+<span><b>스필</b> 레지스터가 모자라 값을 메모리로 내리는 일</span>
+<span><b>점유</b> GPU 코어에 한꺼번에 올린 스레드 수</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">02 · 판매 드라이버라면?</p>
+<h2>같은 Mali-G52라도 판매 드라이버는 2.7~4.7배 빨랐다</h2>
+<table class="t t20">
+<tr><th>모델</th><th class="n">우리 E850 GPU<br>(panvk)</th><th class="n">RK3566 GPU<br>(판매 드라이버)</th><th class="n">RK3566 CPU<br>A55 1코어</th><th class="n">E850 CPU<br>A55 4코어</th></tr>
+<tr><td><b>MobileNetV2</b></td><td class="n">145 ms</td><td class="n"><b>53.1 ms</b></td><td class="n">56.0 ms</td><td class="n">21 ms</td></tr>
+<tr><td><b>ResNet18</b></td><td class="n">655 ms</td><td class="n"><b>138.2 ms</b></td><td class="n">135.4 ms</td><td class="n">50 ms</td></tr>
+</table>
+<p class="cap">RK3566 값은 NCNN 공식 벤치마크(<code>benchmark/README.md</code>, Android). 모델 파일과 GPU 구성이 달라 대략 비교다.</p>
+<div class="k2">
+<div class="card hl"><h3>뜻</h3><p>판매 드라이버의 G52는 <b>A55 코어 하나</b>쯤 한다. CPU 4코어 대비 r ≈ 0.35~0.4(추정). 우리 0.08~0.16보다 훨씬 크다.</p></div>
+<div class="card"><h3>그래서 첫 실험(E0)</h3><p>Exynos 850 휴대폰이나 RK3566 보드를 구해 판매 드라이버에서 r를 직접 잰다. 심사위원이 가장 먼저 물을 질문이다.</p></div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>판매(vendor) 드라이버</b> 칩 회사가 휴대폰에 넣어 파는 드라이버</span>
+<span><b>panvk</b> Mesa의 공개 Mali Vulkan 드라이버(미완성)</span>
+<span><b>벤치마크</b> 같은 조건으로 성능을 재는 시험</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">03 · 함께 돌려 보기</p>
+<h2>일을 나누는 세 가지 방법</h2>
+<div class="k3 grow">
+<div class="card"><h3>① 프레임 단위</h3><p>CPU와 GPU가 <b>서로 다른 사진</b>을 맡는다. 사진 10장이 오면 CPU가 9장, GPU가 1장.</p><p class="cap">나누기 쉽다. 한 장의 시간은 줄지 않고, 1초당 장 수가 는다.</p></div>
+<div class="card"><h3>② 층 단위</h3><p>한 사진의 층마다 <b>CPU가 할지 GPU가 할지</b> 정한다. GPU가 잘하는 층만 GPU로.</p><p class="cap">층이 바뀔 때마다 데이터를 넘겨야 한다.</p></div>
+<div class="card"><h3>③ 층 안 나누기</h3><p>한 층의 출력 채널을 <b>나눠 동시에</b> 계산한다. 예: 64채널 중 56개는 CPU, 8개는 GPU.</p><p class="cap">한 장의 시간이 줄 수 있다. 대신 층마다 맞춰 기다려야 한다.</p></div>
+</div>
+<div class="banner">μLayer(EuroSys'19), CoDL(MobiSys'22) 같은 기존 연구는 ③과 ②를 썼다. 우리는 셋 다 쟀다.</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>프레임</b> 카메라가 보낸 사진 한 장</span>
+<span><b>층</b> 신경망의 한 계산 단계(합성곱 하나 등)</span>
+<span><b>채널</b> 층 출력의 한 장. 64채널 = 결과 그림 64장</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">03 · 결과 1 · 프레임 단위</p>
+<h2>프레임 단위로 함께 돌리면 −2~+19%</h2>
+<table class="t t19">
+<tr><th>모델 · GPU 경로</th><th class="n">r (GPU÷CPU)</th><th class="n">CPU가 잃은 몫</th><th class="n">합한 처리량 / CPU만</th></tr>
+<tr><td>MobileNetV2 · TFLite GL</td><td class="n">0.32</td><td class="n">−10.3%</td><td class="n"><b>+19.3%</b></td></tr>
+<tr><td>MobileNetV2 · NCNN Vulkan</td><td class="n">0.16</td><td class="n">−5.7%</td><td class="n">+9.8%</td></tr>
+<tr><td>YOLO11n-320 · NCNN Vulkan</td><td class="n">0.13</td><td class="n">−5.9%</td><td class="n">+6.2%</td></tr>
+<tr><td>ResNet18 · NCNN Vulkan</td><td class="n">0.07</td><td class="n">−7.4%</td><td class="n"><b>+0.0%</b></td></tr>
+<tr><td>ResNet18 · TFLite GL</td><td class="n">0.09</td><td class="n">−10.5%</td><td class="n"><b>−1.4%</b></td></tr>
+</table>
+<p class="cap">보드4, CPU 일은 CPU4~7에 묶고 GPU 일은 따로 30초씩(11.118, 둘째·셋째 판).</p>
+<div class="banner">GPU가 더해 준 만큼 CPU가 잃었다. <b>GPU가 CPU의 7%만 하는 ResNet18은 CPU가 잃은 7%와 같아 이득이 0</b>이었다.</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>TFLite GL</b> TensorFlow Lite의 OpenGL ES GPU 경로(11.117)</span>
+<span><b>이득</b> (CPU + GPU 처리량) ÷ CPU만 처리량 − 1</span>
+<span><b>코어에 묶기</b> 스레드가 정한 코어에서만 돌게 하는 것</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">03 · 결과 2 · 층 나누기</p>
+<h2>층을 나누면 늘 졌다: 넘겨주는 값이 이득보다 컸다</h2>
+<div class="k3 stats">
+<div><p class="num">1.12×</p><p class="lbl">ResNet18 층별로 이상적으로 나눴을 때의 천장(넘겨주기 0을 가정)</p></div>
+<div><p class="num">1.27×</p><p class="lbl">YOLO11n-320의 천장. GPU가 CPU보다 빠른 층은 1×1 셋뿐</p></div>
+<div><p class="num o">0.6~1.1 ms</p><p class="lbl">한 번 넘겨주는 비용(Python 시제품). 1×1 층 하나의 CPU 시간과 비슷</p></div>
+</div>
+<div class="k2">
+<div class="card"><h3>왜 졌나</h3><p>나눌 때마다 ① 입력을 GPU로 올리고 ② GPU를 부르는 고정 비용 1 ms를 내고 ③ 양쪽이 끝나기를 서로 기다린다. 층 하나가 몇 ms뿐이라 이 비용이 이득을 다 먹었다.</p></div>
+<div class="card hl"><h3>살릴 길</h3><p>C++에서 복사 없이 같은 메모리를 쓰고, futex로 넘기면 수십 µs가 될 것이다(가설). 그러면 천장의 70%까지 노려 볼 수 있다.</p></div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>넘겨주기</b> 한쪽 결과를 다른 쪽이 쓰게 건네는 일</span>
+<span><b>동기화</b> 두 쪽이 서로 끝나기를 기다리는 일</span>
+<span><b>천장</b> 비용이 0일 때 얻을 수 있는 최대 이득</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">04 · 왜 이득이 작은가 · 열</p>
+<h2>GPU가 돌면 칩이 데워져 CPU 클럭이 내려간다</h2>
+<div class="k2 w64 grow">
+<div class="stack">
+<p class="ctitle">GPU에 계산만 시켰을 때(메모리 거의 안 씀) CPU 쪽 변화</p>
+<table class="t t19">
+<tr><th></th><th class="n">CPU 혼자</th><th class="n">GPU가 함께 돌 때</th></tr>
+<tr><td>CPU4 평균 클럭</td><td class="n">1626 MHz</td><td class="n"><b>1342 MHz (−17%)</b></td></tr>
+<tr><td>CPU 클러스터 온도</td><td class="n">87.2 °C</td><td class="n">90.7 °C</td></tr>
+<tr><td>GPU 온도</td><td class="n">74.8 °C</td><td class="n">87.3 °C</td></tr>
+<tr><td>ResNet18 CPU 처리량</td><td class="n">20.42</td><td class="n">18.92 (−7.4%)</td></tr>
+</table>
+<p class="cap">한 프로세스 안에서 함께 돌릴 때도 CPU 손실 8~10%가 클럭 하락 10~14%와 맞았다(11.118).</p>
+</div>
+<div class="stack">
+<div class="card hl"><h3>비유</h3><p>도우미가 일하면 <b>방이 더워진다</b>. 방이 더우면 에어컨이 모자라 4인 팀 모두가 천천히 일한다.</p></div>
+<div class="card"><h3>칩의 규칙</h3><p>CPU 클러스터는 86·91 °C 등 정해진 온도에 닿으면 클럭을 내린다. E850은 평소 부하만으로도 이미 1846 MHz에 묶여 있다(제8강).</p></div>
+</div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>클럭</b> 코어가 1초에 도는 박자 수(MHz)</span>
+<span><b>스로틀링</b> 뜨거워지면 클럭을 내려 열을 줄이는 일</span>
+<span><b>트립 온도</b> 클럭을 내리기 시작하는 온도</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">04 · 왜 이득이 작은가 · 메모리와 드라이버</p>
+<h2>좁은 메모리 길과 GPU를 부르는 CPU 일도 깎아 먹는다</h2>
+<div class="k2 grow">
+<div class="stack">
+<p class="ctitle">GPU가 메모리 복사를 할 때 CPU 추론 처리량</p>
+<div class="hb">
+<div class="hb-leg"><span><i style="background:var(--blue)"></i>CPU 혼자</span><span><i style="background:var(--orange)"></i>GPU가 64 MB 복사 중</span></div>
+<div class="hb-row"><p class="hb-c">ResNet18</p><div class="hb-t"><div class="hb-b"><span class="hb-a" style="width:40.8%"></span><em>20.4</em></div><div class="hb-b"><span class="hb-o" style="width:26.7%"></span><em>13.3 (−35%)</em></div></div></div>
+<div class="hb-row"><p class="hb-c">YOLO11n-320</p><div class="hb-t"><div class="hb-b"><span class="hb-a" style="width:40.4%"></span><em>20.2</em></div><div class="hb-b"><span class="hb-o" style="width:30.3%"></span><em>15.1 (−25%)</em></div></div></div>
+<div class="hb-row"><p class="hb-c">MobileNetV2</p><div class="hb-t"><div class="hb-b"><span class="hb-a" style="width:88.1%"></span><em>44.0</em></div><div class="hb-b"><span class="hb-o" style="width:64.6%"></span><em>32.3 (−27%)</em></div></div></div>
+<div class="hb-row"><p class="hb-c"></p><div class="hb-ax"><span style="left:0%">0</span><span style="left:40%">20</span><span style="left:80%">40</span></div></div>
+</div>
+<p class="cap">초당 추론. 열과 메모리 다툼이 겹친 값이다(11.118).</p>
+</div>
+<div class="stack">
+<div class="card"><h3>메모리 길이 좁다</h3><p>E850의 memcpy는 3.0 GB/s로 Jetson의 1/3이다(제8강). GPU가 메모리를 많이 쓰면 CPU가 기다린다. 비유: 같은 <b>복도</b>를 둘이 쓴다.</p></div>
+<div class="card"><h3>GPU를 부르는 것도 CPU 일</h3><p>GPU가 일하는 동안 CPU가 놀면 클럭이 546~855 MHz로 내려가고, 다음 GPU 명령 준비도 그만큼 느려진다. A55는 in-order 코어라 이런 짧은 분기 많은 일에 약하다(가설).</p></div>
+</div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>DRAM 대역폭</b> 메모리가 1초에 옮기는 바이트 수</span>
+<span><b>DVFS</b> 일의 양에 따라 클럭·전압을 바꾸는 기능</span>
+<span><b>in-order</b> 명령을 순서대로만 실행하는 코어(제8강)</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">05 · 식 하나로 정리</p>
+<h2>이득 = GPU가 더한 것 − CPU가 잃은 것</h2>
+<div class="banner" style="font-size:30px;text-align:center"><b>g = r(1 − d_g) − d_c</b>&nbsp;&nbsp;&nbsp;&nbsp;손익분기 <b>r* = d_c / (1 − d_g)</b></div>
+<div class="k2">
+<div class="card"><h3>기호</h3><ul class="b">
+<li><b>r</b>: GPU 혼자 처리량 ÷ CPU 혼자 처리량</li>
+<li><b>d_c</b>: 함께 돌 때 CPU가 잃는 몫 = d_열 + d_DRAM + d_드라이버</li>
+<li><b>d_g</b>: 함께 돌 때 GPU가 잃는 몫(우리 보드는 0~7%)</li></ul></div>
+<div class="card hl"><h3>맞춰 보기</h3><ul class="b">
+<li>MobileNetV2 GL: 0.32 × (1 − 0.066) − 0.103 = <b>+0.19</b> → 잰 값 +19.3%</li>
+<li>ResNet18 VK: 0.074 × 1 − 0.074 = <b>0</b> → 잰 값 +0.0%</li></ul></div>
+</div>
+<p class="cap">이 식 자체는 장부 정리처럼 단순하다. 연구의 핵심은 돌리기 <b>전에</b> d_c를 맞히는 것이다. 기기마다 2분짜리 보정(발열 셰이더, 메모리 셰이더)으로 재는 방법을 만든다.</p>
+<div class="terms"><p>주요 용어</p>
+<span><b>손익분기</b> 이득이 0이 되는 r. 이보다 작으면 함께 돌려도 손해</span>
+<span><b>d_열 · d_DRAM · d_드라이버</b> CPU 손실의 세 원인</span>
+<span><b>보정</b> 기기마다 값을 미리 재 두는 일</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">06 · 칩마다 다른 영역</p>
+<h2>r가 얼마냐에 따라 할 일이 다르다</h2>
+<table class="t t20">
+<tr><th>영역</th><th class="n">r</th><th>예</th><th>함께 돌리기</th></tr>
+<tr><td><b>플래그십</b></td><td class="n">약 1 이상</td><td>μLayer가 전제한 "CPU와 GPU 처리량이 비슷한" 폰</td><td>속도 비로 나누면 된다(기존 연구)</td></tr>
+<tr class="hl"><td><b>보급형 · 판매 드라이버</b></td><td class="n">약 0.35~0.4(추정)</td><td>Exynos 850 폰, RK3566</td><td>식으로 +23~34%(계산). d_c를 줄이면 더</td></tr>
+<tr><td><b>보급형 · 공개 드라이버</b></td><td class="n">0.08~0.16</td><td>우리 E850 + panvk</td><td>−2~+19%. GPU 셰이더를 고쳐야 산다</td></tr>
+</table>
+<div class="k2">
+<div class="card"><h3>바쁜 시스템에서는 GPU 값이 오른다(가설)</h3><p>보드6은 DVS 해독·그리기·카메라·AI로 이미 CPU 8개 중 3.1개분(311%)을 쓴다. AI가 쓸 CPU가 줄면 <b>실효 r</b>가 커진다.</p></div>
+<div class="card"><h3>순간마다 바뀐다</h3><p>DVS 이벤트가 순간 110 M ev/s로 몰리면 해독에만 A55 코어 2개가 든다. 그래서 배치를 돌리는 중에 다시 정해야 한다.</p></div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>플래그십</b> 가장 비싼 휴대폰용 칩</span>
+<span><b>실효 r</b> 다른 일을 빼고 남은 GPU ÷ 남은 CPU</span>
+<span><b>ev/s</b> DVS 이벤트 수(초당). M = 백만</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">06 · 선행연구</p>
+<h2>기존 연구는 GPU가 CPU만큼 빠른 칩을 전제했다</h2>
+<table class="t t17">
+<tr><th style="width:250px">연구</th><th>한 것</th><th style="width:380px">우리와 다른 점</th></tr>
+<tr><td><b>μLayer</b> EuroSys'19</td><td>한 층을 CPU와 GPU가 나눠 계산</td><td>CPU·GPU 처리량이 비슷하다는 전제</td></tr>
+<tr><td><b>CoDL</b> MobiSys'22</td><td>연산자 나누기 + 지연 예측기, 최대 4.93배</td><td>Snapdragon. 열·DRAM을 비용에 넣는지 원문 확인 전</td></tr>
+<tr><td><b>NN-Stretch</b> MobiSys'23</td><td>모델을 여러 가지로 넓혀 병렬</td><td>모델 구조를 바꾼다. 우리는 그대로</td></tr>
+<tr><td><b>Pitfalls</b> MobiSys'24</td><td>이종 병렬이 실제로는 덜 효과적임을 관찰</td><td>우리는 언제 지는지 맞히는 식과 고치는 법</td></tr>
+<tr><td><b>HaX-CoNN</b> PPoPP'24</td><td>메모리 다툼을 아는 층 배치</td><td>Xavier(고급 보드), 열 항 없음</td></tr>
+<tr><td><b>OPTiC</b> TCAD'18</td><td>CPU·GPU 동시 실행의 열과 메모리 다툼 모델</td><td>가장 가깝다. DNN·느린 GPU 영역은 원문 확인 필요</td></tr>
+</table>
+<div class="banner">빈자리: <b>GPU가 CPU보다 느린 칩</b>(r &lt; 1)에서 언제 이득인지 맞히는 식, 원인별로 잰 자료, 센서가 CPU를 쓰는 실제 시스템.</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>co-execution</b> 여러 처리기가 한 모델을 동시에 돌리는 것</span>
+<span><b>이종(heterogeneous)</b> 종류가 다른 처리기를 섞어 쓰는 것</span>
+<span><b>MobiSys · EuroSys</b> 모바일 · 운영체제 분야 최상위 학회</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide up">
+<p class="eb">07 · NCNN을 이렇게 고친다</p>
+<h2>개선 넷: r를 올리고 d_c를 내린다</h2>
+<div class="k2 grow">
+<div class="card"><h3><span class="pill">N1</span> Bifrost용 합성곱 셰이더 <small class="note">r ↑</small></h3><p>레지스터에 맞게 타일을 줄여 스필을 없애고, 메모리 읽기를 묶는다. 목표: 3×3이 6 → 15 GFLOPS 이상.</p></div>
+<div class="card"><h3><span class="pill">N2</span> 복사 없이 넘기기 <small class="note">d_드라이버 · d_DRAM ↓</small></h3><p>CPU와 GPU가 같은 메모리를 그대로 쓴다. 명령을 미리 만들어 두고 다시 쓴다. 목표: 부르는 비용 1 → 0.2 ms 이하.</p></div>
+<div class="card"><h3><span class="pill">N3</span> 다툼을 아는 계획기 <small class="note">d_열 · d_DRAM</small></h3><p>2분 보정으로 기기의 d 값을 재고, 나누는 법·CPU 스레드 수·클럭 상한 중 오래 돌려도 가장 빠른 조합을 고른다.</p></div>
+<div class="card"><h3><span class="pill">N4</span> 파이프라인 단계 옮기기 <small class="note">실효 r ↑</small></h3><p>DVS 이벤트를 신경망 입력으로 묶는 일(지금 CPU 53.6%)을 GPU 셰이더로 옮겨 결과를 바로 GPU 입력으로 쓴다.</p></div>
+</div>
+<p class="cap">N1은 공개 드라이버를 고치는 일이라 "드라이버만 고쳤다"는 비판을 받을 수 있다. 그래서 효과를 판매 드라이버 기기에서도 따로 보인다. 논문의 중심은 식과 N2~N4다.</p>
+<div class="terms"><p>주요 용어</p>
+<span><b>Bifrost</b> Mali-G52의 GPU 구조 이름</span>
+<span><b>무복사(zero-copy)</b> 복사 없이 같은 메모리를 둘이 쓰는 것</span>
+<span><b>futex</b> 스레드끼리 아주 빨리 깨우는 리눅스 기능</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">08 · 실험</p>
+<h2>실험 여덟 개</h2>
+<table class="t t17">
+<tr><th style="width:90px">실험</th><th>묻는 것</th><th>하는 일</th><th style="width:300px">성공으로 칠 숫자</th></tr>
+<tr><td><b>E0</b></td><td>판매 드라이버에서 r는?</td><td>Exynos 850 폰, RK3566에서 4개 모델</td><td>r 0.15~0.6이면 주장이 선다</td></tr>
+<tr><td><b>E1</b></td><td>d_열 · d_DRAM · d_드라이버는?</td><td>발열·메모리 셰이더를 세기별로 돌리며 CPU를 잰다</td><td>셋의 합이 잰 손실을 ±2%p로 설명</td></tr>
+<tr><td><b>E2</b></td><td>식이 맞나?</td><td>모델·스레드·GPU 몫·기기 30개 넘는 조합</td><td>평균 오차 5%p 이하</td></tr>
+<tr><td><b>E3</b></td><td>N1로 r가 오르나?</td><td>층별 성능, 스필·점유 통계</td><td>3×3 15 GFLOPS 이상</td></tr>
+<tr><td><b>E4</b></td><td>N2로 층 나누기가 사나?</td><td>C++ 무복사 + futex</td><td>넘겨주기 50 µs 이하</td></tr>
+<tr><td><b>E5</b></td><td>가장 강한 기준선을 이기나?</td><td>30~60분 연속, CPU 8코어·CoDL식·TFLite·MNN과 비교</td><td>최선의 CPU만보다 +25% 이상</td></tr>
+<tr><td><b>E6</b></td><td>바쁜 시스템에서 더 값진가?</td><td>보드6 DVS + 카메라, 이벤트율 1~110 M ev/s</td><td>CPU 1코어 확보 또는 에너지 −20%</td></tr>
+<tr><td><b>E7</b></td><td>보드마다 맞나?</td><td>같은 보드 6대에서 E2·E5</td><td>2분 보정으로 대마다 맞춤</td></tr>
+</table>
+<div class="terms"><p>주요 용어</p>
+<span><b>기준선</b> 비교 대상이 되는 가장 강한 기존 방법</span>
+<span><b>정상 상태</b> 오래 돌려 온도·클럭이 자리 잡은 상태</span>
+<span><b>%p</b> 퍼센트끼리의 차(10%와 15%는 5%p 차)</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">08 · 재는 방법</p>
+<h2>심사위원이 믿게 재는 법</h2>
+<div class="k2 grow">
+<div class="card"><h3>공통 규칙</h3><ul class="b">
+<li>조건마다 5번 넘게, 순서를 번갈아 잰다</li>
+<li>신뢰구간(부트스트랩 95%)을 붙인다</li>
+<li>정확도가 같은지 확인한다(출력 차, top-1, mAP)</li>
+<li>잠깐의 최고 속도가 아니라 <b>30~60분 뒤</b>의 속도를 낸다</li></ul></div>
+<div class="card"><h3>에너지는 실제로 잰다</h3><ul class="b">
+<li>보드 전원선에 INA226 전력계를 단다</li>
+<li>보드는 <code>cpuidle.off=1</code>로 돌아 쉬는 전력이 높다. 쉬는 몫을 뺀 값을 따로 적는다</li>
+<li>추정(MAC 수 × pJ)은 쓰지 않는다</li></ul></div>
+</div>
+<div class="banner">빠지기 쉬운 기준선: <b>"GPU 말고 CPU 8코어를 다 쓰면?"</b> E850은 코어가 8개라 이 질문에 반드시 답해야 한다.</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>신뢰구간</b> 참값이 들어 있을 범위. 95%면 20번 중 19번 맞는 범위</span>
+<span><b>mAP</b> 물체 검출 정확도의 표준 점수</span>
+<span><b>INA226</b> 전압·전류를 재는 작은 전력계 칩</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">08 · 관문과 투고</p>
+<h2>네 관문을 넘으면 MobiCom 2027 겨울에 낸다</h2>
+<table class="t t19">
+<tr><th style="width:90px">관문</th><th style="width:150px">날짜</th><th>보는 것</th><th>못 넘으면</th></tr>
+<tr><td><b>G0</b></td><td>2026-12-07</td><td>판매 드라이버의 r (E0)</td><td>r 0.8 이상이면 "느린 GPU" 주장을 빼고 N3·N4 중심</td></tr>
+<tr><td><b>G1</b></td><td>2026-12-21</td><td>식이 맞는가 (E1·E2)</td><td>오차 10%p 넘으면 측정 논문(저널)으로</td></tr>
+<tr><td><b>G2</b></td><td>2027-01-25</td><td>고친 NCNN이 이기는가 (E3~E5)</td><td>+15%도 못 넘으면 MobiSys 2028·TMC로</td></tr>
+<tr><td><b>G3</b></td><td>2027-02-15</td><td>실제 시스템, 여러 대 (E6·E7)</td><td>E6을 사례 연구로 줄인다</td></tr>
+</table>
+<div class="k3 stats sm">
+<div><p class="num">불가</p><p class="lbl">MobiSys 2027: 2026-12-04 마감, 이미 지남</p></div>
+<div><p class="num o">1순위</p><p class="lbl">MobiCom 2027 겨울: 날짜 미발표. 2026년 겨울은 3월 13일이라 3월 초로 잡는다</p></div>
+<div><p class="num">바닥</p><p class="lbl">IEEE TMC(저널, 상시 투고)</p></div>
+</div>
+<div class="terms"><p>주요 용어</p>
+<span><b>관문</b> 계속할지 방향을 바꿀지 정하는 날</span>
+<span><b>MobiCom</b> 모바일 컴퓨팅 최상위 학회(한 해 두 번 마감)</span>
+<span><b>TMC</b> IEEE Transactions on Mobile Computing(저널)</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide ">
+<p class="eb">08 · 심사에서 나올 질문</p>
+<h2>미리 준비하는 답</h2>
+<table class="t t19">
+<tr><th style="width:470px">질문</th><th>답</th></tr>
+<tr><td>"드라이버가 덜 만들어져서 GPU가 느린 것뿐 아닌가?"</td><td>판매 드라이버 기기에서도 같은 식이 맞음을 보인다(E0). 열과 메모리 손실은 드라이버와 상관없다(E1)</td></tr>
+<tr><td>"CPU 8코어를 다 쓰면 되지 않나?"</td><td>8스레드 기준선을 넣는다. 실제 시스템은 CPU 일부를 센서 처리가 쓴다(보드6 311%)</td></tr>
+<tr><td>"CoDL·OPTiC와 같지 않나?"</td><td>r &lt; 1 영역, 원인별 분해, 센서 파이프라인, 식의 예측력. 원문을 읽고 표를 고친다</td></tr>
+<tr><td>"공학일 뿐 아닌가?"</td><td>식과 2분 보정, 여러 기기, NCNN에 올리는 공개 코드</td></tr>
+<tr><td>"최고 속도만 보인 것 아닌가?"</td><td>30~60분 정상 상태, 지연의 P50·P99</td></tr>
+</table>
+<div class="terms"><p>주요 용어</p>
+<span><b>일반화</b> 한 기기가 아니라 여러 기기에서도 맞는 것</span>
+<span><b>P50 · P99</b> 지연을 줄 세웠을 때 50% · 99% 위치의 값</span>
+<span><b>공개 코드</b> 남이 다시 돌려 볼 수 있게 내놓은 코드</span>
+</div>
+</section></div>
+<div class="frame"><section contenteditable="true" spellcheck="false" class="slide dark">
+<p class="eb">정리</p>
+<h2>오늘 배운 것</h2>
+<div class="k3">
+<div class="card" style="background:#1D2C4D;border-color:#33415E"><h3 style="color:#fff">1. 더하기만 있는 게 아니다</h3><p>GPU를 붙이면 GPU 몫이 더해지지만, 같은 칩의 열과 메모리를 나눠 써서 CPU가 느려진다. 이득 = r(1 − d_g) − d_c.</p></div>
+<div class="card" style="background:#1D2C4D;border-color:#33415E"><h3 style="color:#fff">2. 느린 GPU의 영역이 빈자리다</h3><p>기존 연구는 CPU만큼 빠른 GPU를 전제했다. 많이 팔리는 보급형 칩은 r &lt; 1이고, 여기서 언제 이득인지 맞히는 연구는 없었다.</p></div>
+<div class="card" style="background:#1D2C4D;border-color:#33415E"><h3 style="color:#fff">3. 다음 할 일</h3><p>보드4로 C++ <code>hetero</code> 측정, 판매 드라이버 기기(E0) 구하기, 발열·메모리 셰이더 만들기, 선행연구 원문 읽기.</p></div>
+</div>
+<p class="cap" style="color:#A9B6CC">자료: bring-up 기록 11.117·11.118(측정), 11.129(Arm 코어), 11.130(논문 설계 <code>docs/NCNN-HETERO-PAPER-DESIGN-20261130.md</code>).</p>
+<div class="terms"><p>주요 용어</p>
+<span><b>hetero</b> CPU·GPU 동시 실행을 재는 C++ 프로그램(25ae4b8, 보드에서 아직 안 돌림)</span>
+<span><b>E0</b> 판매 드라이버에서 r를 재는 첫 실험</span>
+<span><b>11.xxx</b> 저장소 경과 기록의 절 번호</span>
+</div>
+</section></div>
+</main>
+<script>
+(() => {
+  const root = document.documentElement, frames = [...document.querySelectorAll('.frame')], slides = [...document.querySelectorAll('.slide')];
+  const pos = document.getElementById('pos');
+  let cur = 0;
+  const presenting = () => document.body.classList.contains('present');
+  const fit = () => root.style.setProperty('--s', presenting() ? Math.min(innerWidth / 1280, innerHeight / 720) : Math.min(1, (root.clientWidth - 32) / 1280));
+  const show = i => { cur = Math.max(0, Math.min(frames.length - 1, i)); frames.forEach((f, j) => f.classList.toggle('on', j === cur)); pos.textContent = (cur + 1) + ' / ' + frames.length; };
+  const nearest = () => { let best = 0, d = Infinity; frames.forEach((f, j) => { const r = f.getBoundingClientRect(), dd = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (dd < d) { d = dd; best = j; } }); return best; };
+  const edit = on => slides.forEach(s => s.setAttribute('contenteditable', on ? 'true' : 'false'));
+  function enter(from) { if (document.activeElement) document.activeElement.blur(); document.body.classList.add('present'); edit(false); show(from); fit();
+    if (root.requestFullscreen) root.requestFullscreen().catch(() => {}); }
+  function exit() { document.body.classList.remove('present'); edit(true); fit(); frames[cur].scrollIntoView({ block: 'center' });
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  document.getElementById('play').onclick = () => enter(nearest());
+  document.getElementById('play0').onclick = () => enter(0);
+  addEventListener('keydown', e => {
+    if (!presenting()) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { show(cur + 1); e.preventDefault(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { show(cur - 1); e.preventDefault(); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(frames.length - 1); else if (e.key === 'Escape') exit();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting()) exit(); });
+  document.getElementById('deck').addEventListener('click', e => { if (presenting()) show(cur + (e.clientX > innerWidth / 2 ? 1 : -1)); });
+  addEventListener('resize', fit); fit(); pos.textContent = frames.length + '장';
+  document.getElementById('save').onclick = () => {
+    if (presenting()) exit();
+    frames.forEach(f => f.classList.remove('on'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['<!doctype html>\n' + root.outerHTML], { type: 'text/html' }));
+    a.download = 'NCNN-HETERO-LECTURE-20261206.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+})();
+</script>
+</body>
+</html>
